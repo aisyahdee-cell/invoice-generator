@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -152,6 +153,13 @@
                         <span>Global Standard (EN)</span>
                     </button>
                 </div>
+                <div class="inline-flex items-center bg-[#222222] p-1 rounded-xl border border-[#C9A84C]/35">
+                    <button type="button" id="quick-cl-btn" onclick="openCoverLetterSection()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition text-[#DFC276] hover:bg-[#2f2f2f]">
+                        <i data-lucide="mail-plus" class="w-3.5 h-3.5"></i>
+                        <span>Buat Surat Lamaran</span>
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -188,13 +196,18 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-sm font-bold text-[#141414] flex items-center gap-2">
                         <i data-lucide="file-up" class="w-4 h-4 text-[#B8933A]"></i>
-                        1. Dokumen CV Klien
+                        <span id="doc-card-title">1. Dokumen CV Klien</span>
                     </h3>
-                    <button type="button" onclick="loadDemo()"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition active:scale-95">
-                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-                        <span id="sample-btn-label">Load Demo (ID)</span>
-                    </button>
+                    <div class="inline-flex p-0.5 bg-[#FAF8F4] rounded-lg border border-[#E5DAC1] text-[10px]">
+                        <button type="button" id="audit-mode-cv" onclick="setAuditMode('cv')"
+                            class="px-2.5 py-1 rounded-md font-bold transition bg-[#141414] text-[#DFC276]">
+                            Cek CV
+                        </button>
+                        <button type="button" id="audit-mode-cl" onclick="setAuditMode('cl')"
+                            class="px-2.5 py-1 rounded-md font-semibold transition text-slate-600 hover:text-[#141414]">
+                            Cek Surat Lamaran
+                        </button>
+                    </div>
                 </div>
 
                 <!-- CV Tabs -->
@@ -216,17 +229,11 @@
                     <div id="cv-dropzone"
                         onclick="document.getElementById('cv-file-input').click()"
                         class="border-2 border-dashed border-[#C9A84C]/65 bg-[#FAF8F4]/70 hover:bg-[#FAF4E4] rounded-2xl p-6 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2">
-                        <div class="w-12 h-12 rounded-2xl bg-white border border-[#DFC276] flex items-center justify-center text-[#B8933A] shadow-sm">
-                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        <div class="w-11 h-11 rounded-xl bg-white border border-[#DFC276] flex items-center justify-center text-[#B8933A] shadow-sm">
+                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                         </div>
-                        <div>
-                            <p class="text-sm font-bold text-[#141414]">Tarik &amp; lepas file CV di sini</p>
-                            <p class="text-xs text-slate-500 mt-0.5">atau <span class="text-[#9A7426] font-semibold underline">klik untuk pilih file</span></p>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white border border-[#E5DAC1] text-[#8F6B20]">.PDF</span>
-                            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white border border-[#E5DAC1] text-[#8F6B20]">.DOCX</span>
-                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-[#141414]">Tarik &amp; lepas file di sini</p>
+                        <p class="text-[11px] text-slate-500">Mendukung format <strong>.PDF</strong> atau <strong>.DOCX</strong></p>
                         <input type="file" id="cv-file-input" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
                     </div>
 
@@ -364,7 +371,7 @@
                 <button type="button" id="btn-run-audit" onclick="runAudit()"
                     class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold gold-btn shadow-md transition active:scale-[0.98]">
                     <i data-lucide="scan-search" class="w-4 h-4"></i>
-                    <span>Run ATS Audit</span>
+                    <span id="btn-run-audit-label">Run ATS Audit</span>
                 </button>
                 <button type="button" onclick="clearAll()"
                     class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-[#E0D6BE] hover:bg-[#FAF6EB] transition active:scale-[0.98]">
@@ -518,6 +525,79 @@
                     <span class="font-serif-display font-bold text-[#9A7426]">ShaÉlite</span> — ATS Checker Studio &bull; Bespoke CV &amp; Cover Letter Audit
                 </div>
             </div>
+
+            <!-- ===================================================== -->
+            <!-- COVER LETTER / SURAT LAMARAN GENERATOR (ALWAYS READY) -->
+            <!-- ===================================================== -->
+            <div id="cover-letter-section" class="print-break-avoid no-print bg-white rounded-2xl p-5 sm:p-6 border-2 border-[#C9A84C]/65 shadow-md space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2 rounded-xl bg-[#141414] text-[#DFC276] shrink-0">
+                            <i data-lucide="mail-plus" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426]">Bespoke Add-On • ID / EN</p>
+                            <h3 class="font-serif-display text-xl font-bold text-[#141414]">Generator Surat Lamaran / Cover Letter</h3>
+                        </div>
+                    </div>
+                    <button type="button" onclick="generateCoverLetter()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold gold-btn shadow-sm transition active:scale-95">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Generate Otomatis</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Pelamar</label>
+                        <input type="text" id="cl-name" placeholder="Nama lengkap klien"
+                            class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/60 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Posisi Target</label>
+                        <input type="text" id="cl-role" placeholder="Misal: HR Staff"
+                            class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/60 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Perusahaan Tujuan</label>
+                        <input type="text" id="cl-company" placeholder="Misal: PT Maju Bersama"
+                            class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/60 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] font-bold text-[#8F6B20]">Draf Surat Lamaran / Cover Letter (Bisa Diedit)</label>
+                            <button type="button" onclick="copyTextById('cl-output', 'Surat lamaran disalin!')" class="text-[11px] font-semibold text-[#9A7426] hover:underline">Copy Teks</button>
+                        </div>
+                        <textarea id="cl-output" rows="10" placeholder="Klik 'Generate Otomatis' untuk menyusun surat lamaran custom berdasarkan hasil audit CV & kata kunci loker..."
+                            class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/50 p-3.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40 custom-scroll"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] font-bold text-[#8F6B20]">Draf Body Email Lamaran Siap Kirim</label>
+                            <button type="button" onclick="copyTextById('cl-email-output', 'Body email disalin!')" class="text-[11px] font-semibold text-[#9A7426] hover:underline">Copy Email</button>
+                        </div>
+                        <textarea id="cl-email-output" rows="4" placeholder="Subjek & isi email lamaran otomatis muncul di sini..."
+                            class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/50 p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40 custom-scroll"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="downloadCoverLetterDoc()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#141414] text-[#DFC276] hover:bg-[#2a2823] transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Download .DOC (Word)</span>
+                    </button>
+                    <button type="button" onclick="downloadCoverLetterTxt()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#E0D6BE] hover:bg-[#FAF6EB] transition">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span>Download .TXT</span>
+                    </button>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -540,82 +620,35 @@
 
         // App State
         let currentStandard = 'id';
+        let auditMode = 'cv'; // 'cv' | 'cl'
         let cvText = '';
         let cvSourceMode = 'upload';
         let jdText = '';
         let lastAuditResult = null;
 
-        // ---------- Demo Data ----------
-        const DEMOS = {
-            id: {
-                cv: `LINDY WAHYU DWI CHANTIKA
-Surabaya, Jawa Timur | (+62) 819-4412-0673 | ldychantika223@gmail.com | linkedin.com/in/lindy-chantika
+        // ---------- Audit Mode Toggle (CV / Surat Lamaran) ----------
+        function setAuditMode(mode) {
+            auditMode = mode;
+            const btnCv = document.getElementById('audit-mode-cv');
+            const btnCl = document.getElementById('audit-mode-cl');
+            const titleEl = document.getElementById('doc-card-title');
+            const runLbl = document.getElementById('btn-run-audit-label');
 
-RINGKASAN PROFIL
-Tenaga Teknis Kefarmasian (TTK) lulusan D3 Farmasi (IPK 3.7/4.0) dengan STRTTK aktif Level 5 dan pengalaman 3 tahun di pelayanan apotek. Terbiasa mengelola distribusi obat sistem UDD rumah sakit, pengendalian stok FIFO/FEFO, serta edukasi pasien mengenai batas penggunaan antibiotik.
-
-PENGALAMAN KERJA
-Tenaga Teknis Kefarmasian — Apotek Nursyifa (2023 – 2026)
-- Mengelola skrining lebih dari 120 resep harian dan pelayanan swamedikasi dengan tingkat akurasi 99%.
-- Mengoptimalkan pengendalian stok obat metode FIFO/FEFO dan stock opname bulanan sehingga mengurangi obat kedaluwarsa hingga 30%.
-- Menangani komplain pasien dengan komunikasi empatik serta mengoperasikan software apotek untuk pencatatan transaksi.
-
-Magang Instalasi Farmasi — RSU Al Islam H.M. Mawardi (Feb – Mar 2026)
-- Melaksanakan distribusi obat rawat inap dengan sistem Unit Dose Dispensing (UDD) untuk 40+ pasien per shift.
-- Menyusun laporan pemantauan ketersediaan obat dan alat kesehatan secara berkala.
-
-PENDIDIKAN
-D3 Farmasi — IPK 3.7 / 4.0 (Lulus 2026)
-Tugas Akhir: Tingkat Pemahaman Pasien Terhadap Beyond-Use Date (BUD) Sirup Kering Antibiotik.
-
-KEAHLIAN & KOMPETENSI
-Skrining Resep, Swamedikasi, Unit Dose Dispensing (UDD), FIFO/FEFO, Stock Opname, Microsoft Office, Software Apotek.
-
-SERTIFIKASI & LISENSI
-STRTTK Aktif (Tenaga Vokasi Farmasi Level 5) | Sertifikat Kompetensi (Serkom)`,
-                jd: `Lowongan Tenaga Teknis Kefarmasian (TTK) — RS Dharma Bhakti Utama Surabaya
-Kualifikasi:
-- Pendidikan D3 Farmasi, IPK minimal 3.0
-- Memiliki STRTTK aktif dan Serkom
-- Menguasai skrining resep, pelayanan swamedikasi, dan distribusi obat UDD
-- Memahami pengendalian stok FIFO/FEFO dan stock opname
-- Mampu mengoperasikan Microsoft Office dan software apotek
-- Bersedia bekerja dalam sistem shift dan memiliki komunikasi yang baik`
-            },
-            en: {
-                cv: `AISYAH DIHA OCTAVIANI
-Surabaya, Indonesia | +62 812-3456-7890 | aisyah.diha@email.com | linkedin.com/in/aisyahdiha
-
-PROFESSIONAL SUMMARY
-Strategic Career Consultant and HR Document Specialist with 3+ years of experience crafting ATS-optimized resumes and bespoke cover letters. Proven track record of improving client interview callback rates by 45% across healthcare, corporate, and technology sectors.
-
-EXPERIENCE
-Founder & Lead Career Consultant — ShaÉlite Studio (2023 – Present)
-- Spearheaded end-to-end resume revamps for 150+ clients, increasing interview conversion rates by 45%.
-- Analyzed job descriptions and implemented keyword optimization strategies tailored to global ATS algorithms.
-- Streamlined client onboarding and invoicing workflows, reducing turnaround time by 30%.
-
-Talent Acquisition Intern — Nusantara Healthcare Group (2022 – 2023)
-- Managed initial CV screening for 300+ monthly applicants using ATS tracking software.
-- Coordinated scheduling for 50+ panel interviews and optimized candidate communication templates.
-
-EDUCATION
-Bachelor of Psychology — GPA 3.78 / 4.0 (2022)
-
-SKILLS
-ATS Optimization, Resume Writing, Keyword Analysis, Talent Acquisition, Copywriting, Stakeholder Communication, Microsoft Office.
-
-CERTIFICATIONS
-Certified Professional Resume Writer (CPRW) — Coursework | HR Analytics Fundamentals`,
-                jd: `Senior Resume Writer & ATS Specialist
-Requirements:
-- 2+ years of experience in resume writing, career coaching, or talent acquisition
-- Deep knowledge of ATS optimization, keyword analysis, and formatting standards
-- Strong copywriting, stakeholder communication, and editing skills
-- Proven ability to improve client interview conversion rates using data-driven strategies
-- Proficiency in Microsoft Office and modern HR tracking software`
+            if (mode === 'cv') {
+                btnCv.className = 'px-2.5 py-1 rounded-md font-bold transition bg-[#141414] text-[#DFC276]';
+                btnCl.className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-600 hover:text-[#141414]';
+                titleEl.textContent = '1. Dokumen CV Klien';
+                runLbl.textContent = 'Run ATS Audit (CV)';
+                showToast('Mode Audit: CV');
+            } else {
+                btnCl.className = 'px-2.5 py-1 rounded-md font-bold transition bg-[#141414] text-[#DFC276]';
+                btnCv.className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-600 hover:text-[#141414]';
+                titleEl.textContent = '1. Dokumen Surat Lamaran / Cover Letter';
+                runLbl.textContent = 'Run ATS Audit (Surat Lamaran)';
+                showToast('Mode Audit: Surat Lamaran / Cover Letter');
             }
-        };
+            if (cvText.trim().length > 25) runAudit();
+        }
 
         // ---------- Rule Sets ----------
         const RULES = {
@@ -712,11 +745,9 @@ Requirements:
             if (std === 'id') {
                 btnId.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition gold-btn shadow-sm';
                 btnEn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
-                document.getElementById('sample-btn-label').textContent = 'Load Demo (ID)';
             } else {
                 btnEn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition gold-btn shadow-sm';
                 btnId.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
-                document.getElementById('sample-btn-label').textContent = 'Load Demo (EN)';
             }
 
             document.getElementById('std-title').textContent = `Mode Aktif: ${RULES[std].label}`;
@@ -914,7 +945,7 @@ Requirements:
             document.getElementById('cv-extracted-preview').value = d.cv;
             document.getElementById('cv-manual-input').value = d.cv;
             document.getElementById('cv-manual-words').textContent = `${countWords(d.cv)} kata`;
-            document.getElementById('cv-file-name').textContent = currentStandard === 'id' ? 'CV_TTK_Lindy_Wahyu.pdf' : 'Resume_Aisyah_Diha.pdf';
+            document.getElementById('cv-file-name').textContent = currentStandard === 'id' ? 'CV_TTK_Demo_Fiktif.pdf' : 'Resume_Aisyah_Diha.pdf';
             document.getElementById('cv-file-meta').textContent = `142 KB • 1 halaman • ${countWords(d.cv)} kata`;
             document.getElementById('cv-file-info').classList.remove('hidden');
             cvText = d.cv;
@@ -955,7 +986,7 @@ Requirements:
         function runAudit() {
             const activeCV = (cvText || '').trim();
             if (!activeCV || activeCV.length < 25) {
-                showToast('Upload file CV (PDF/DOCX) atau klik Load Demo dulu!');
+                showToast(auditMode === 'cl' ? 'Upload / paste teks Surat Lamaran dulu!' : 'Upload file CV (PDF/DOCX) atau paste teks dulu!');
                 return;
             }
 
@@ -964,6 +995,14 @@ Requirements:
             btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-[#141414] border-t-transparent rounded-full animate-spin"></span><span>Menganalisis...</span>`;
 
             setTimeout(() => {
+                if (auditMode === 'cl') {
+                    runCoverLetterAudit(activeCV);
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="scan-search" class="w-4 h-4"></i><span id="btn-run-audit-label">Run ATS Audit (Surat Lamaran)</span>`;
+                    if (window.lucide) lucide.createIcons();
+                    return;
+                }
+
                 const rules = RULES[currentStandard];
                 const lowerCV = activeCV.toLowerCase();
                 const wordCount = countWords(activeCV);
@@ -1083,9 +1122,133 @@ Requirements:
 
                 renderResults(lastAuditResult);
                 btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="scan-search" class="w-4 h-4"></i><span>Run ATS Audit</span>`;
+                btn.innerHTML = `<i data-lucide="scan-search" class="w-4 h-4"></i><span id="btn-run-audit-label">Run ATS Audit (CV)</span>`;
                 if (window.lucide) lucide.createIcons();
             }, 350);
+        }
+
+        // ---------- Cover Letter / Surat Lamaran ATS Audit ----------
+        function runCoverLetterAudit(activeText) {
+            const rules = RULES[currentStandard];
+            const lower = activeText.toLowerCase();
+            const wordCount = countWords(activeText);
+            const isEN = currentStandard === 'en';
+
+            // 1. Panjang Ideal Surat Lamaran (200 - 450 kata) (15 pts)
+            let p1Score = 15;
+            if (wordCount < 100) p1Score = 6;
+            else if (wordCount < 180 || wordCount > 500) p1Score = 10;
+            const p1Status = p1Score >= 14 ? 'pass' : p1Score >= 10 ? 'warn' : 'fail';
+            const p1Feedback = wordCount >= 180 && wordCount <= 500
+                ? `Panjang sangat ideal (${wordCount} kata) untuk 1 halaman surat lamaran ATS.`
+                : wordCount < 180
+                    ? `Terlalu singkat (${wordCount} kata). Tambahkan penjelasan nilai jual & relevansi pengalaman.`
+                    : `Terlalu panjang (${wordCount} kata). Padatkan menjadi 3–4 paragraf ringkas (250–400 kata).`;
+
+            // 2. Struktur Surat Lamaran (Salam, Pembuka, Isi, Penutup) (20 pts)
+            const structKeys = isEN
+                ? [
+                    { name: 'Greeting', keys: ['dear', 'hiring manager', 'recruiting'] },
+                    { name: 'Opening', keys: ['applying for', 'interest in', 'excited to apply', 'position'] },
+                    { name: 'Body/Value', keys: ['experience', 'skills', 'contribute', 'background'] },
+                    { name: 'Closing/CTA', keys: ['sincerely', 'regards', 'interview', 'thank you', 'attached'] }
+                ]
+                : [
+                    { name: 'Salam Pembuka', keys: ['dengan hormat', 'kepada yth', 'yth.'] },
+                    { name: 'Paragraf Pembuka', keys: ['melamar', 'mengajukan lamaran', 'posisi', 'lowongan'] },
+                    { name: 'Isi & Kompetensi', keys: ['pengalaman', 'keterampilan', 'keahlian', 'berkontribusi'] },
+                    { name: 'Penutup & Lampiran', keys: ['hormat saya', 'terima kasih', 'lampirkan', 'cv', 'wawancara'] }
+                ];
+            const foundStruct = [];
+            const missingStruct = [];
+            structKeys.forEach(s => {
+                if (s.keys.some(k => lower.includes(k))) foundStruct.push(s.name);
+                else missingStruct.push(s.name);
+            });
+            const p2Score = Math.round((foundStruct.length / structKeys.length) * 20);
+            const p2Status = foundStruct.length === 4 ? 'pass' : foundStruct.length >= 2 ? 'warn' : 'fail';
+            const p2Feedback = missingStruct.length === 0
+                ? `Struktur lengkap! (${foundStruct.join(', ')}).`
+                : `Terdeteksi ${foundStruct.length}/4 bagian. Kurang: ${missingStruct.join(', ')}.`;
+
+            // 3. Personalisasi & Relevansi (15 pts)
+            const hasRoleCompany = isEN
+                ? /(company|team|organization|role|position)/.test(lower)
+                : /(perusahaan|instansi|tim|posisi|bapak\/ibu)/.test(lower);
+            const p3Score = hasRoleCompany ? 15 : 8;
+            const p3Status = hasRoleCompany ? 'pass' : 'warn';
+            const p3Feedback = hasRoleCompany
+                ? 'Menunjukkan personalisasi terhadap posisi/perusahaan yang dilamar.'
+                : 'Sebutkan nama posisi & perusahaan secara spesifik agar tidak terkesan copy-paste.';
+
+            // 4. Kekuatan Kata Kerja & Dampak (15 pts)
+            const foundVerbs = rules.actionVerbs.filter(v => new RegExp(`\\b${v}\\b`, 'i').test(lower));
+            const p4Score = Math.min(15, foundVerbs.length >= 3 ? 15 : foundVerbs.length * 5);
+            const p4Status = foundVerbs.length >= 3 ? 'pass' : foundVerbs.length >= 1 ? 'warn' : 'fail';
+            const p4Feedback = foundVerbs.length > 0
+                ? `Ditemukan ${foundVerbs.length} kata kerja aktif kuat (${foundVerbs.slice(0, 4).join(', ')}).`
+                : `Tambahkan kata kerja aksi seperti: ${rules.actionVerbs.slice(0, 4).join(', ')}.`;
+
+            // 5. Red Flags / Klise / Ejaan (15 pts)
+            const foundCliches = rules.cliches.filter(c => lower.includes(c));
+            const p5Score = Math.max(0, 15 - (foundCliches.length * 5));
+            const p5Status = foundCliches.length === 0 ? 'pass' : foundCliches.length === 1 ? 'warn' : 'fail';
+            const p5Feedback = foundCliches.length === 0
+                ? 'Bersih dari klise & buzzword pasaran.'
+                : `Hindari frasa klise: "${foundCliches.join('", "')}".`;
+
+            // 6. Kecocokan Kata Kunci Loker (20 pts)
+            const activeJD = (jdText || '').trim();
+            let matchedKeywords = [];
+            let missingKeywords = [];
+            let jdMatchPct = null;
+            let p6Score = 15;
+            let p6Status = 'warn';
+            let p6Feedback = 'Tambahkan teks/screenshot loker untuk mencocokkan keyword surat lamaran.';
+
+            if (activeJD.length > 15) {
+                const jdKeywords = extractKeywords(activeJD, currentStandard);
+                jdKeywords.forEach(kw => {
+                    if (lower.includes(kw)) matchedKeywords.push(kw);
+                    else missingKeywords.push(kw);
+                });
+                jdMatchPct = jdKeywords.length > 0 ? Math.round((matchedKeywords.length / jdKeywords.length) * 100) : 100;
+                p6Score = Math.round((jdMatchPct / 100) * 20);
+                p6Status = jdMatchPct >= 65 ? 'pass' : jdMatchPct >= 40 ? 'warn' : 'fail';
+                p6Feedback = `Kecocokan ${jdMatchPct}% (${matchedKeywords.length}/${jdKeywords.length} kata kunci loker ditemukan).`;
+            }
+
+            const overallScore = Math.max(0, Math.min(100, p1Score + p2Score + p3Score + p4Score + p5Score + p6Score));
+            let grade = overallScore >= 85 ? 'ATS Ready' : overallScore >= 65 ? 'Needs Optimization' : 'High Risk';
+            let summary = overallScore >= 85
+                ? 'Surat lamaran sangat rapi, persuasif, dan ramah sistem ATS.'
+                : 'Fondasi surat lamaran sudah ada, optimalkan struktur & keyword loker.';
+
+            const recs = [];
+            if (missingStruct.length > 0) recs.push(`Lengkapi bagian surat lamaran yang kurang: ${missingStruct.join(', ')}.`);
+            if (missingKeywords.length > 0) recs.push(`Sisipkan kata kunci loker secara natural: ${missingKeywords.slice(0, 6).join(', ')}.`);
+            if (foundCliches.length > 0) recs.push(`Hapus klise "${foundCliches.join('", "')}" dan ganti dengan bukti kompetensi.`);
+            if (recs.length === 0) recs.push('Surat lamaran sudah siap dikirim bersama CV ATS Anda!');
+
+            lastAuditResult = {
+                standardLabel: `${rules.label} — Cover Letter`,
+                overallScore,
+                grade,
+                summary,
+                jdMatchPct,
+                matchedKeywords,
+                missingKeywords,
+                pillars: [
+                    { icon: 'file-text', title: '1. Panjang Ideal Surat Lamaran', score: p1Score, max: 15, status: p1Status, feedback: p1Feedback },
+                    { icon: 'layout-list', title: '2. Struktur (Pembuka–Isi–Penutup)', score: p2Score, max: 20, status: p2Status, feedback: p2Feedback },
+                    { icon: 'user-check', title: '3. Personalisasi Posisi & Perusahaan', score: p3Score, max: 15, status: p3Status, feedback: p3Feedback },
+                    { icon: 'zap', title: '4. Kekuatan Kata Kerja Aktif', score: p4Score, max: 15, status: p4Status, feedback: p4Feedback },
+                    { icon: 'alert-octagon', title: '5. Red Flags / Klise / Ejaan', score: p5Score, max: 15, status: p5Status, feedback: p5Feedback },
+                    { icon: 'target', title: '6. Kecocokan Kata Kunci Loker', score: p6Score, max: 20, status: p6Status, feedback: p6Feedback }
+                ],
+                recs
+            };
+            renderResults(lastAuditResult);
         }
 
         // ---------- Render Dashboard ----------
@@ -1174,6 +1337,153 @@ Requirements:
             }
         }
 
+        // ---------- Cover Letter / Surat Lamaran Generator ----------
+        function openCoverLetterSection() {
+            const el = document.getElementById('cover-letter-section');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function generateCoverLetter() {
+            const nameInput = document.getElementById('cl-name');
+            const roleInput = document.getElementById('cl-role');
+            const compInput = document.getElementById('cl-company');
+
+            // Auto-detect applicant name from first non-empty line of CV if empty
+            if (!nameInput.value.trim() && cvText.trim()) {
+                const firstLine = cvText.trim().split('\n')[0].replace(/\(.*?\)/g, '').trim();
+                if (firstLine && firstLine.length < 45) nameInput.value = firstLine;
+            }
+
+            const name = nameInput.value.trim() || (currentStandard === 'en' ? '[Your Full Name]' : '[Nama Lengkap]');
+            const role = roleInput.value.trim() || (currentStandard === 'en' ? '[Target Position]' : '[Posisi yang Dilamar]');
+            const company = compInput.value.trim() || (currentStandard === 'en' ? '[Company Name]' : '[Nama Perusahaan]');
+            const today = new Date().toLocaleDateString(currentStandard === 'en' ? 'en-US' : 'id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+
+            const skillsList = (lastAuditResult && lastAuditResult.matchedKeywords.length > 0)
+                ? lastAuditResult.matchedKeywords.slice(0, 5).join(', ')
+                : (currentStandard === 'en'
+                    ? 'strategic execution, analytical thinking, and stakeholder communication'
+                    : 'komunikasi profesional, ketelitian kerja, serta pengelolaan tugas yang terstruktur');
+
+            if (currentStandard === 'en') {
+                document.getElementById('cl-output').value =
+`${today}
+
+Hiring Manager
+${company}
+
+Dear Hiring Manager,
+
+I am writing to express my strong interest in the ${role} position at ${company}. With a background aligned closely with your requirements, I am excited about the opportunity to contribute my expertise and deliver measurable impact for your team.
+
+Throughout my experience, I have developed strong capabilities in ${skillsList}. I thrive in structured environments where precision, adaptability, and results-driven problem solving are essential to achieving organizational goals.
+
+What draws me most to ${company} is its commitment to excellence and continuous growth. I am confident that my skills and proactive work ethic will allow me to add immediate value as your next ${role}.
+
+Thank you for your time and consideration. I have attached my ATS-optimized resume for your review and would welcome the opportunity to discuss how I can contribute to ${company} in an interview.
+
+Sincerely,
+${name}`;
+
+                document.getElementById('cl-email-output').value =
+`Subject: Application for ${role} – ${name}
+
+Dear Hiring Team at ${company},
+
+Please find attached my resume and cover letter for the ${role} position. I am eager to bring my skills in ${skillsList} to support your team's objectives.
+
+Thank you for your time and consideration. I look forward to hearing from you.
+
+Best regards,
+${name}`;
+            } else {
+                document.getElementById('cl-output').value =
+`${today}
+
+Kepada Yth.
+HRD / Tim Rekrutmen ${company}
+Di tempat
+
+Dengan hormat,
+
+Melalui surat ini, saya ${name} bermaksud mengajukan lamaran pekerjaan untuk posisi ${role} di ${company}. Saya memiliki ketertarikan besar untuk berkontribusi melalui latar belakang pengalaman serta kompetensi yang relevan dengan kebutuhan perusahaan Bapak/Ibu.
+
+Berdasarkan pengalaman dan keterampilan yang saya miliki, saya terbiasa mengelola pekerjaan secara efektif dengan keunggulan pada ${skillsList}. Saya juga menjunjung tinggi ketelitian, tanggung jawab, dan kemampuan beradaptasi dalam lingkungan kerja yang dinamis.
+
+Besar harapan saya untuk dapat menjadi bagian dari ${company} dan memberikan kontribusi nyata bagi pencapaian target tim. Sebagai bahan pertimbangan, saya lampirkan Curriculum Vitae (CV) terbaru saya.
+
+Demikian surat lamaran ini saya sampaikan. Atas waktu, perhatian, dan kesempatan yang diberikan, saya ucapkan terima kasih.
+
+Hormat saya,
+${name}`;
+
+                document.getElementById('cl-email-output').value =
+`Subjek: Lamaran Pekerjaan – ${role} – ${name}
+
+Yth. Tim Rekrutmen ${company},
+
+Perkenalkan saya ${name}. Bersama email ini, saya bermaksud melamar posisi ${role} di ${company}. Terlampir CV dan surat lamaran saya untuk bahan pertimbangan Bapak/Ibu.
+
+Atas perhatian dan kesempatannya, saya ucapkan terima kasih.
+
+Hormat saya,
+${name}`;
+            }
+
+            showToast(currentStandard === 'en' ? 'Cover letter generated!' : 'Surat lamaran & email berhasil dibuat!');
+        }
+
+        function copyTextById(id, msg) {
+            const val = document.getElementById(id).value;
+            if (!val.trim()) return showToast('Klik Generate Otomatis terlebih dahulu');
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch {
+                showToast('Gagal menyalin');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function downloadCoverLetterTxt() {
+            const text = document.getElementById('cl-output').value.trim();
+            if (!text) return showToast('Klik Generate Otomatis terlebih dahulu');
+            const name = (document.getElementById('cl-name').value.trim() || 'Client').replace(/\s+/g, '_');
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Cover_Letter_${name}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('File .TXT berhasil diunduh!');
+        }
+
+        function downloadCoverLetterDoc() {
+            const text = document.getElementById('cl-output').value.trim();
+            if (!text) return showToast('Klik Generate Otomatis terlebih dahulu');
+            const name = (document.getElementById('cl-name').value.trim() || 'Client').replace(/\s+/g, '_');
+            const html = `<html><head><meta charset="utf-8"></head><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;white-space:pre-line;">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</body></html>`;
+            const blob = new Blob(['\uFEFF', html], { type: 'application/msword' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Cover_Letter_${name}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('File .DOC (Word) berhasil diunduh!');
+        }
+
         // ---------- Copy WhatsApp Report ----------
         function copyWhatsAppReport() {
             if (!lastAuditResult) {
@@ -1258,3 +1568,4 @@ Requirements:
     </script>
 </body>
 </html>
+```
