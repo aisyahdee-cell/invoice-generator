@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShaÉlite — ATS Checker Studio</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Client-side File Extraction Libraries: PDF.js, Mammoth.js (DOCX), Tesseract.js (OCR) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF8F4;
+            color: #141414;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Metallic Gold Gradients */
+        .gold-bar {
+            background: linear-gradient(90deg, #9A7426 0%, #C9A84C 28%, #DFC276 52%, #B8933A 78%, #8F6B20 100%);
+        }
+        .gold-text {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 45%, #B8933A 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 50%, #B8933A 100%);
+            color: #141414;
+        }
+        .gold-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        /* Drag & Drop Active State */
+        .dropzone-active {
+            border-color: #B8933A !important;
+            background-color: #FAF4E4 !important;
+            transform: scale(1.01);
+        }
+
+        /* Custom Scrollbars */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f3ede0;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d4c49a;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #B8933A;
+        }
+
+        /* Smooth Circular Gauge Transition */
+        .gauge-ring {
+            transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+        }
+
+        /* Print Styling */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            body {
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #main-grid {
+                display: block !important;
+            }
+            #results-panel {
+                width: 100% !important;
+                max-width: 100% !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .print-break-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Metallic Gold Bar -->
+    <div class="h-1.5 w-full gold-bar no-print"></div>
+
+    <!-- ========================================================= -->
+    <!-- HEADER                                                    -->
+    <!-- ========================================================= -->
+    <header class="bg-[#141414] border-b border-[#C9A84C]/40 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Brand -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl gold-bar flex items-center justify-center text-[#141414] shadow-md shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="font-serif-display text-2xl sm:text-3xl font-bold tracking-wide gold-text leading-none">
+                            ShaÉlite
+                        </h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-[#C9A84C]/50 text-[#DFC276] bg-[#C9A84C]/10">
+                            Mix Gold
+                        </span>
+                    </div>
+                    <p class="text-xs text-[#E5DEC9] mt-1 tracking-wide">
+                        ATS Checker Studio — <span class="text-[#DFC276]">File-First PDF/DOCX &amp; OCR Loker Audit</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Dual-Standard Toggle -->
+            <div class="no-print flex flex-wrap items-center gap-3">
+                <div class="inline-flex items-center bg-[#222222] p-1 rounded-xl border border-[#C9A84C]/35">
+                    <button type="button" id="std-btn-id" onclick="setStandard('id')"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition gold-btn shadow-sm">
+                        <span>🇮🇩</span>
+                        <span>Standar Indonesia (ID)</span>
+                    </button>
+                    <button type="button" id="std-btn-en" onclick="setStandard('en')"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white">
+                        <span>🌍</span>
+                        <span>Global Standard (EN)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN SPLIT-SCREEN LAYOUT                                  -->
+    <!-- ========================================================= -->
+    <main id="main-grid" class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+        <!-- LEFT PANEL: INPUTS (File-First CV + Dual JD) -->
+        <section class="no-print lg:col-span-5 flex flex-col gap-5">
+
+            <!-- Mode Info Banner -->
+            <div class="bg-white rounded-2xl p-4 border border-[#E5DAC1] shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-xl bg-[#FAF6EB] text-[#B8933A] border border-[#DFC276]/60 shrink-0">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 id="std-title" class="font-serif-display text-sm sm:text-base font-bold text-[#141414]">
+                            Mode Aktif: Standar Indonesia (ID)
+                        </h2>
+                        <p id="std-desc" class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">
+                            Memeriksa struktur CV lokal (Profil, Pengalaman, Pendidikan, Keahlian, STR/SIP/Sertifikasi), kata kerja aksi Indonesia, ejaan baku, &amp; klise HRD.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- CARD 1: UPLOAD CV (FILE-FIRST PDF/DOCX + MANUAL TAB)  -->
+            <!-- ===================================================== -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5DAC1] shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-[#141414] flex items-center gap-2">
+                        <i data-lucide="file-up" class="w-4 h-4 text-[#B8933A]"></i>
+                        1. Dokumen CV Klien
+                    </h3>
+                    <button type="button" onclick="loadDemo()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition active:scale-95">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                        <span id="sample-btn-label">Load Demo (ID)</span>
+                    </button>
+                </div>
+
+                <!-- CV Tabs -->
+                <div class="flex p-1 bg-[#FAF8F4] rounded-xl border border-[#E5DAC1]">
+                    <button type="button" id="cv-tab-upload" onclick="switchCVTab('upload')"
+                        class="flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                        <span>Upload File (PDF/DOCX)</span>
+                    </button>
+                    <button type="button" id="cv-tab-manual" onclick="switchCVTab('manual')"
+                        class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+                        <span>Paste Teks Manual</span>
+                    </button>
+                </div>
+
+                <!-- CV Panel A: Upload File (Default Active) -->
+                <div id="cv-panel-upload" class="space-y-3">
+                    <div id="cv-dropzone"
+                        onclick="document.getElementById('cv-file-input').click()"
+                        class="border-2 border-dashed border-[#C9A84C]/65 bg-[#FAF8F4]/70 hover:bg-[#FAF4E4] rounded-2xl p-6 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2">
+                        <div class="w-12 h-12 rounded-2xl bg-white border border-[#DFC276] flex items-center justify-center text-[#B8933A] shadow-sm">
+                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-[#141414]">Tarik &amp; lepas file CV di sini</p>
+                            <p class="text-xs text-slate-500 mt-0.5">atau <span class="text-[#9A7426] font-semibold underline">klik untuk pilih file</span></p>
+                        </div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white border border-[#E5DAC1] text-[#8F6B20]">.PDF</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white border border-[#E5DAC1] text-[#8F6B20]">.DOCX</span>
+                        </div>
+                        <input type="file" id="cv-file-input" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+                    </div>
+
+                    <!-- CV Extraction Loading State -->
+                    <div id="cv-loading" class="hidden bg-[#FAF6EB] border border-[#DFC276] rounded-xl p-3.5 flex items-center gap-3">
+                        <div class="w-5 h-5 border-2 border-[#B8933A] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <div class="text-xs">
+                            <p class="font-bold text-[#141414]" id="cv-loading-title">Mengekstrak teks CV...</p>
+                            <p class="text-slate-600">Membaca struktur dokumen langsung di browser.</p>
+                        </div>
+                    </div>
+
+                    <!-- CV Uploaded File Info Card -->
+                    <div id="cv-file-info" class="hidden bg-[#FAF8F4] border border-[#C9A84C]/55 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-[#141414] text-[#DFC276] flex items-center justify-center shrink-0">
+                                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p id="cv-file-name" class="text-xs sm:text-sm font-bold text-[#141414] truncate">CV.pdf</p>
+                                    <p id="cv-file-meta" class="text-[11px] text-[#8F6B20] font-medium">0 KB • 0 halaman • 0 kata</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearCVFile()" title="Hapus / Ganti File"
+                                class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition shrink-0">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Collapsible Preview Extracted Text -->
+                        <details class="group border-t border-[#E5DAC1] pt-2">
+                            <summary class="text-[11px] font-semibold text-[#8F6B20] cursor-pointer select-none flex items-center justify-between hover:text-[#141414]">
+                                <span>Lihat Teks yang Terbaca Mesin ATS (Preview Extracted Text)</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform group-open:rotate-180"></i>
+                            </summary>
+                            <textarea id="cv-extracted-preview" rows="5" readonly
+                                class="mt-2 w-full rounded-lg border border-[#E0D6BE] bg-white p-2.5 text-[11px] text-slate-600 leading-relaxed custom-scroll focus:outline-none"></textarea>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- CV Panel B: Manual Text Paste (Secondary Tab) -->
+                <div id="cv-panel-manual" class="hidden space-y-2">
+                    <textarea id="cv-manual-input" rows="8" oninput="syncManualCV()"
+                        placeholder="Tempel seluruh isi CV klien di sini jika tidak memiliki file PDF/DOCX..."
+                        class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/50 p-3.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#B8933A] custom-scroll resize-y"></textarea>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span id="cv-manual-words">0 kata</span>
+                        <span>Mode alternatif teks manual</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- CARD 2: JOB DESCRIPTION (IMAGE OCR + TEXT DUAL MODE)  -->
+            <!-- ===================================================== -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5DAC1] shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-[#141414] flex items-center gap-2">
+                        <i data-lucide="target" class="w-4 h-4 text-[#B8933A]"></i>
+                        2. Job Description / Poster Loker
+                    </h3>
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FAF6EB] text-[#9A7426] border border-[#E5DAC1]">
+                        Opsional
+                    </span>
+                </div>
+
+                <!-- JD Tabs -->
+                <div class="flex p-1 bg-[#FAF8F4] rounded-xl border border-[#E5DAC1]">
+                    <button type="button" id="jd-tab-image" onclick="switchJDTab('image')"
+                        class="flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                        <span>Upload Gambar / SS Loker</span>
+                    </button>
+                    <button type="button" id="jd-tab-text" onclick="switchJDTab('text')"
+                        class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span>Paste Teks Loker</span>
+                    </button>
+                </div>
+
+                <!-- JD Panel A: Image OCR (Tesseract.js) -->
+                <div id="jd-panel-image" class="space-y-3">
+                    <div id="jd-dropzone"
+                        onclick="document.getElementById('jd-image-input').click()"
+                        class="border-2 border-dashed border-[#C9A84C]/55 bg-[#FAF8F4]/70 hover:bg-[#FAF4E4] rounded-2xl p-5 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-1.5">
+                        <div class="w-10 h-10 rounded-xl bg-white border border-[#DFC276] flex items-center justify-center text-[#B8933A] shadow-sm">
+                            <i data-lucide="scan-text" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-[#141414]">Upload Screenshot / Poster Loker</p>
+                        <p class="text-[11px] text-slate-500">JPG, PNG, WEBP — dibaca otomatis dengan OCR AI di browser</p>
+                        <input type="file" id="jd-image-input" accept="image/jpeg,image/png,image/webp,image/*" class="hidden">
+                    </div>
+
+                    <!-- OCR Image Preview & Progress -->
+                    <div id="jd-ocr-box" class="hidden bg-[#FAF8F4] border border-[#E5DAC1] rounded-xl p-3 space-y-3">
+                        <div class="flex items-start gap-3">
+                            <img id="jd-thumb" src="" alt="Preview Poster Loker" class="w-16 h-20 object-cover rounded-lg border border-[#C9A84C]/50 bg-white shrink-0">
+                            <div class="flex-1 min-w-0 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p id="jd-img-name" class="text-xs font-bold text-[#141414] truncate">loker.png</p>
+                                    <button type="button" onclick="clearJDImage()" class="text-rose-600 hover:bg-rose-50 p-1 rounded-md">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <p id="ocr-status-text" class="text-[11px] font-medium text-[#8F6B20]">Menyiapkan mesin OCR...</p>
+                                <div class="w-full h-2 bg-[#EAE2CF] rounded-full overflow-hidden">
+                                    <div id="ocr-progress-bar" class="h-full gold-bar rounded-full transition-all duration-300" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-[#6E5A2F] mb-1">
+                                Hasil Ekstraksi OCR (Bisa diedit jika ada typo):
+                            </label>
+                            <textarea id="jd-ocr-text" rows="4" oninput="syncJDText(this.value)"
+                                placeholder="Teks dari gambar loker akan muncul di sini..."
+                                class="w-full rounded-lg border border-[#E0D6BE] bg-white p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40 custom-scroll"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JD Panel B: Text Paste -->
+                <div id="jd-panel-text" class="hidden space-y-2">
+                    <textarea id="jd-manual-input" rows="5" oninput="syncJDText(this.value)"
+                        placeholder="Tempel kualifikasi & deskripsi pekerjaan dari poster loker untuk mencocokkan kata kunci..."
+                        class="w-full rounded-xl border border-[#E0D6BE] bg-[#FAF8F4]/50 p-3.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#B8933A] custom-scroll resize-y"></textarea>
+                </div>
+            </div>
+
+            <!-- PRIMARY ACTION BUTTONS -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button type="button" id="btn-run-audit" onclick="runAudit()"
+                    class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold gold-btn shadow-md transition active:scale-[0.98]">
+                    <i data-lucide="scan-search" class="w-4 h-4"></i>
+                    <span>Run ATS Audit</span>
+                </button>
+                <button type="button" onclick="clearAll()"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-[#E0D6BE] hover:bg-[#FAF6EB] transition active:scale-[0.98]">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: RESULTS DASHBOARD -->
+        <section id="results-panel" class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- Empty State -->
+            <div id="empty-state" class="no-print flex-1 bg-white rounded-2xl border border-[#E5DAC1] shadow-sm p-8 sm:p-12 flex flex-col items-center justify-center text-center min-h-[500px]">
+                <div class="w-20 h-20 rounded-2xl bg-[#FAF8F4] border border-[#DFC276] flex items-center justify-center text-[#B8933A] mb-5 shadow-inner">
+                    <i data-lucide="file-search-2" class="w-10 h-10"></i>
+                </div>
+                <h2 class="font-serif-display text-2xl font-bold text-[#141414]">
+                    Siap Memindai File CV Klien
+                </h2>
+                <p class="text-sm text-slate-600 max-w-md mt-2 leading-relaxed">
+                    Upload file <strong>PDF / DOCX</strong> di panel kiri (dan opsional <strong>screenshot loker</strong> untuk dicocokkan), lalu klik <strong>Run ATS Audit</strong>.
+                </p>
+                <div class="mt-6 flex flex-wrap justify-center gap-2 text-xs text-[#8F6B20]">
+                    <span class="px-3 py-1 rounded-full bg-[#FAF6EB] border border-[#E5DAC1]">PDF &amp; DOCX Parser</span>
+                    <span class="px-3 py-1 rounded-full bg-[#FAF6EB] border border-[#E5DAC1]">OCR Screenshot Loker</span>
+                    <span class="px-3 py-1 rounded-full bg-[#FAF6EB] border border-[#E5DAC1]">Skor ATS 0–100</span>
+                    <span class="px-3 py-1 rounded-full bg-[#FAF6EB] border border-[#E5DAC1]">Laporan WA &amp; PDF</span>
+                </div>
+            </div>
+
+            <!-- Results Content -->
+            <div id="results-content" class="hidden space-y-6">
+
+                <!-- Print-only Header -->
+                <div class="hidden print:flex items-center justify-between border-b-2 border-[#C9A84C] pb-4 mb-2">
+                    <div>
+                        <h1 class="font-serif-display text-3xl font-bold text-[#141414]">ShaÉlite</h1>
+                        <p class="text-xs text-[#8F6B20] uppercase tracking-widest mt-0.5">ATS Checker Studio — Laporan Audit CV</p>
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <p id="print-std-label" class="font-bold text-[#141414]">Standar Indonesia (ID)</p>
+                        <p id="print-date">-</p>
+                    </div>
+                </div>
+
+                <!-- Overall Score Card -->
+                <div class="print-break-avoid bg-[#141414] rounded-2xl p-6 sm:p-7 border border-[#C9A84C]/50 shadow-xl text-[#FAF8F4]">
+                    <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+                        <!-- Animated SVG Circular Gauge -->
+                        <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                            <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" stroke="#2c2a24" stroke-width="10" fill="none" />
+                                <circle id="score-gauge-circle" class="gauge-ring" cx="60" cy="60" r="50"
+                                    stroke="#C9A84C" stroke-width="10" fill="none"
+                                    stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="score-number" class="font-serif-display text-4xl font-bold text-white leading-none">0</span>
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-[#DFC276] mt-1">/ 100</span>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 text-center sm:text-left space-y-3">
+                            <div>
+                                <div class="inline-flex items-center gap-2 flex-wrap justify-center sm:justify-start">
+                                    <span id="score-grade-badge" class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-[#C9A84C]/60 bg-[#C9A84C]/15 text-[#DFC276]">
+                                        -
+                                    </span>
+                                    <span id="score-std-pill" class="text-[11px] text-[#E5DEC9]">Standar Indonesia</span>
+                                </div>
+                                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-white mt-2">
+                                    Overall ATS Score
+                                </h2>
+                                <p id="score-summary-text" class="text-xs sm:text-sm text-[#E5DEC9] mt-1 leading-relaxed"></p>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="no-print flex flex-wrap justify-center sm:justify-start gap-2.5 pt-1">
+                                <button type="button" onclick="copyWhatsAppReport()"
+                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold gold-btn shadow-sm transition active:scale-95">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                    <span>Copy Laporan WhatsApp</span>
+                                </button>
+                                <button type="button" onclick="window.print()"
+                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#242424] text-[#DFC276] border border-[#C9A84C]/45 hover:bg-[#2f2f2f] transition active:scale-95">
+                                    <i data-lucide="printer" class="w-4 h-4"></i>
+                                    <span>Print / Save PDF Report</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JD Keyword Matcher Section -->
+                <div id="jd-match-card" class="print-break-avoid hidden bg-white rounded-2xl p-5 sm:p-6 border border-[#E5DAC1] shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426]">JD Keyword Matcher</p>
+                            <h3 class="font-serif-display text-xl font-bold text-[#141414]">Kecocokan Kata Kunci Loker</h3>
+                        </div>
+                        <span id="jd-match-pct" class="font-serif-display text-3xl font-bold text-[#B8933A]">0%</span>
+                    </div>
+
+                    <div class="w-full h-3 bg-[#F3EDE0] rounded-full overflow-hidden border border-[#E5DAC1]">
+                        <div id="jd-progress-bar" class="h-full gold-bar rounded-full transition-all duration-700" style="width: 0%;"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                        <div>
+                            <p class="text-xs font-bold text-emerald-800 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                                Kata Kunci Ditemukan (<span id="matched-count">0</span>)
+                            </p>
+                            <div id="matched-chips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-rose-800 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+                                Kata Kunci Kurang (<span id="missing-count">0</span>)
+                            </p>
+                            <div id="missing-chips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6-Pillar Audit Breakdown -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-serif-display text-xl font-bold text-[#141414]">
+                            6-Pillar Audit Breakdown
+                        </h3>
+                        <span class="text-xs font-medium text-[#8F6B20]">Analisis Standar ATS</span>
+                    </div>
+                    <div id="pillars-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- Actionable Recommendations -->
+                <div class="print-break-avoid bg-white rounded-2xl p-5 sm:p-6 border border-[#E5DAC1] shadow-sm space-y-3">
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 rounded-lg bg-[#FAF6EB] text-[#B8933A] border border-[#DFC276]/50">
+                            <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                        </div>
+                        <h3 class="font-serif-display text-lg font-bold text-[#141414]">Rekomendasi Perbaikan Prioritas</h3>
+                    </div>
+                    <ul id="recommendations-list" class="space-y-2 text-xs sm:text-sm text-slate-700 list-disc pl-5"></ul>
+                </div>
+
+                <!-- Branded Footer -->
+                <div class="text-center text-[11px] text-[#7A6B48] pt-2 pb-4 border-t border-[#E5DAC1]">
+                    <span class="font-serif-display font-bold text-[#9A7426]">ShaÉlite</span> — ATS Checker Studio &bull; Bespoke CV &amp; Cover Letter Audit
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#141414] text-[#FAF8F4] border border-[#C9A84C]/60 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#DFC276]"></i>
+            <span id="toast-text">Siap!</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION JAVASCRIPT                                    -->
+    <!-- ========================================================= -->
+    <script>
+        // Configure PDF.js Worker
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // App State
+        let currentStandard = 'id';
+        let cvText = '';
+        let cvSourceMode = 'upload';
+        let jdText = '';
+        let lastAuditResult = null;
+
+        // ---------- Demo Data ----------
+        const DEMOS = {
+            id: {
+                cv: `LINDY WAHYU DWI CHANTIKA
+Surabaya, Jawa Timur | (+62) 819-4412-0673 | ldychantika223@gmail.com | linkedin.com/in/lindy-chantika
+
+RINGKASAN PROFIL
+Tenaga Teknis Kefarmasian (TTK) lulusan D3 Farmasi (IPK 3.7/4.0) dengan STRTTK aktif Level 5 dan pengalaman 3 tahun di pelayanan apotek. Terbiasa mengelola distribusi obat sistem UDD rumah sakit, pengendalian stok FIFO/FEFO, serta edukasi pasien mengenai batas penggunaan antibiotik.
+
+PENGALAMAN KERJA
+Tenaga Teknis Kefarmasian — Apotek Nursyifa (2023 – 2026)
+- Mengelola skrining lebih dari 120 resep harian dan pelayanan swamedikasi dengan tingkat akurasi 99%.
+- Mengoptimalkan pengendalian stok obat metode FIFO/FEFO dan stock opname bulanan sehingga mengurangi obat kedaluwarsa hingga 30%.
+- Menangani komplain pasien dengan komunikasi empatik serta mengoperasikan software apotek untuk pencatatan transaksi.
+
+Magang Instalasi Farmasi — RSU Al Islam H.M. Mawardi (Feb – Mar 2026)
+- Melaksanakan distribusi obat rawat inap dengan sistem Unit Dose Dispensing (UDD) untuk 40+ pasien per shift.
+- Menyusun laporan pemantauan ketersediaan obat dan alat kesehatan secara berkala.
+
+PENDIDIKAN
+D3 Farmasi — IPK 3.7 / 4.0 (Lulus 2026)
+Tugas Akhir: Tingkat Pemahaman Pasien Terhadap Beyond-Use Date (BUD) Sirup Kering Antibiotik.
+
+KEAHLIAN & KOMPETENSI
+Skrining Resep, Swamedikasi, Unit Dose Dispensing (UDD), FIFO/FEFO, Stock Opname, Microsoft Office, Software Apotek.
+
+SERTIFIKASI & LISENSI
+STRTTK Aktif (Tenaga Vokasi Farmasi Level 5) | Sertifikat Kompetensi (Serkom)`,
+                jd: `Lowongan Tenaga Teknis Kefarmasian (TTK) — RS Dharma Bhakti Utama Surabaya
+Kualifikasi:
+- Pendidikan D3 Farmasi, IPK minimal 3.0
+- Memiliki STRTTK aktif dan Serkom
+- Menguasai skrining resep, pelayanan swamedikasi, dan distribusi obat UDD
+- Memahami pengendalian stok FIFO/FEFO dan stock opname
+- Mampu mengoperasikan Microsoft Office dan software apotek
+- Bersedia bekerja dalam sistem shift dan memiliki komunikasi yang baik`
+            },
+            en: {
+                cv: `AISYAH DIHA OCTAVIANI
+Surabaya, Indonesia | +62 812-3456-7890 | aisyah.diha@email.com | linkedin.com/in/aisyahdiha
+
+PROFESSIONAL SUMMARY
+Strategic Career Consultant and HR Document Specialist with 3+ years of experience crafting ATS-optimized resumes and bespoke cover letters. Proven track record of improving client interview callback rates by 45% across healthcare, corporate, and technology sectors.
+
+EXPERIENCE
+Founder & Lead Career Consultant — ShaÉlite Studio (2023 – Present)
+- Spearheaded end-to-end resume revamps for 150+ clients, increasing interview conversion rates by 45%.
+- Analyzed job descriptions and implemented keyword optimization strategies tailored to global ATS algorithms.
+- Streamlined client onboarding and invoicing workflows, reducing turnaround time by 30%.
+
+Talent Acquisition Intern — Nusantara Healthcare Group (2022 – 2023)
+- Managed initial CV screening for 300+ monthly applicants using ATS tracking software.
+- Coordinated scheduling for 50+ panel interviews and optimized candidate communication templates.
+
+EDUCATION
+Bachelor of Psychology — GPA 3.78 / 4.0 (2022)
+
+SKILLS
+ATS Optimization, Resume Writing, Keyword Analysis, Talent Acquisition, Copywriting, Stakeholder Communication, Microsoft Office.
+
+CERTIFICATIONS
+Certified Professional Resume Writer (CPRW) — Coursework | HR Analytics Fundamentals`,
+                jd: `Senior Resume Writer & ATS Specialist
+Requirements:
+- 2+ years of experience in resume writing, career coaching, or talent acquisition
+- Deep knowledge of ATS optimization, keyword analysis, and formatting standards
+- Strong copywriting, stakeholder communication, and editing skills
+- Proven ability to improve client interview conversion rates using data-driven strategies
+- Proficiency in Microsoft Office and modern HR tracking software`
+            }
+        };
+
+        // ---------- Rule Sets ----------
+        const RULES = {
+            id: {
+                label: 'Standar Indonesia (ID)',
+                ocrLang: 'ind+eng',
+                desc: 'Memeriksa struktur CV lokal (Profil, Pengalaman, Pendidikan, Keahlian, STR/SIP/Sertifikasi), kata kerja aksi Indonesia, ejaan baku, & klise HRD.',
+                sections: [
+                    { name: 'Kontak', keys: ['@', '08', '+62'] },
+                    { name: 'Ringkasan', keys: ['ringkasan', 'profil', 'tentang saya', 'summary'] },
+                    { name: 'Pengalaman', keys: ['pengalaman', 'riwayat pekerjaan', 'magang', 'experience'] },
+                    { name: 'Pendidikan', keys: ['pendidikan', 'education', 'ipk', 'universitas', 'politeknik', 'smk'] },
+                    { name: 'Keahlian', keys: ['keahlian', 'kompetensi', 'keterampilan', 'skill', 'kemampuan'] }
+                ],
+                actionVerbs: [
+                    'mengelola', 'menyusun', 'mengoptimalkan', 'meningkatkan', 'menangani', 'memimpin',
+                    'mengaudit', 'melaksanakan', 'mengembangkan', 'menganalisis', 'mengurangi', 'merancang',
+                    'mengkoordinasikan', 'menyelenggarakan', 'memastikan', 'menyelesaikan', 'mengoperasikan',
+                    'membuat', 'membantu', 'melakukan', 'mengontrol', 'memantau', 'menghasilkan', 'mencapai'
+                ],
+                cliches: [
+                    'pekerja keras', 'mampu bekerja di bawah tekanan', 'jujur dan bertanggung jawab',
+                    'mudah beradaptasi', 'dimana', 'rajin', 'disiplin tinggi', 'bertanggung jawab penuh',
+                    'siap bekerja keras', 'sangat baik dalam'
+                ],
+                stopwords: new Set([
+                    'yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'atau', 'dalam',
+                    'ini', 'itu', 'sebagai', 'oleh', 'juga', 'bisa', 'dapat', 'akan', 'lebih', 'saat',
+                    'minimal', 'memiliki', 'mampu', 'bersedia', 'baik', 'lowongan', 'kualifikasi', 'persyaratan',
+                    'posisi', 'kerja', 'bekerja', 'pengalaman', 'pendidikan', 'tahun', 'bulan', 'hari', 'serta',
+                    'kami', 'anda', 'saya', 'nya', 'tersebut', 'secara', 'sudah', 'telah', 'tidak', 'belum',
+                    'maupun', 'sehingga', 'agar', 'menguasai', 'memahami'
+                ])
+            },
+            en: {
+                label: 'Global Standard (EN)',
+                ocrLang: 'eng',
+                desc: 'Audits international ATS sections (Contact, Summary, Experience, Education, Skills), strong English action verbs, buzzwords/red flags, & quantifiable metrics.',
+                sections: [
+                    { name: 'Contact', keys: ['@', '+', 'linkedin'] },
+                    { name: 'Summary', keys: ['summary', 'profile', 'objective', 'about me'] },
+                    { name: 'Experience', keys: ['experience', 'employment', 'work history', 'career history'] },
+                    { name: 'Education', keys: ['education', 'academic', 'university', 'bachelor', 'master', 'gpa'] },
+                    { name: 'Skills', keys: ['skills', 'competencies', 'technologies', 'expertise', 'proficiencies'] }
+                ],
+                actionVerbs: [
+                    'spearheaded', 'orchestrated', 'engineered', 'optimized', 'increased', 'reduced',
+                    'managed', 'led', 'developed', 'analyzed', 'implemented', 'delivered', 'achieved',
+                    'streamlined', 'coordinated', 'executed', 'built', 'launched', 'designed', 'improved',
+                    'transformed', 'negotiated', 'generated', 'accelerated', 'mentored', 'revamped', 'authored'
+                ],
+                cliches: [
+                    'hardworking', 'team player', 'self-starter', 'go-getter', 'detail-oriented',
+                    'references available upon request', 'responsible for', 'think outside the box',
+                    'synergy', 'passionate', 'fast learner', 'results-driven'
+                ],
+                stopwords: new Set([
+                    'the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'will', 'have', 'has',
+                    'your', 'you', 'our', 'about', 'into', 'more', 'than', 'who', 'what', 'when', 'where',
+                    'requirements', 'qualifications', 'preferred', 'required', 'experience', 'years', 'plus',
+                    'ability', 'strong', 'skills', 'knowledge', 'working', 'work', 'team', 'role', 'position',
+                    'using', 'such', 'other', 'all', 'also', 'can', 'must', 'should', 'able', 'good', 'well'
+                ])
+            }
+        };
+
+        // ---------- Helpers ----------
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2800);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 KB';
+            const kb = bytes / 1024;
+            return kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : Math.round(kb) + ' KB';
+        }
+
+        function countWords(text) {
+            const t = String(text || '').trim();
+            return t ? t.split(/\s+/).length : 0;
+        }
+
+        // ---------- Standard Toggle ----------
+        function setStandard(std) {
+            currentStandard = std;
+            const btnId = document.getElementById('std-btn-id');
+            const btnEn = document.getElementById('std-btn-en');
+
+            if (std === 'id') {
+                btnId.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition gold-btn shadow-sm';
+                btnEn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
+                document.getElementById('sample-btn-label').textContent = 'Load Demo (ID)';
+            } else {
+                btnEn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition gold-btn shadow-sm';
+                btnId.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
+                document.getElementById('sample-btn-label').textContent = 'Load Demo (EN)';
+            }
+
+            document.getElementById('std-title').textContent = `Mode Aktif: ${RULES[std].label}`;
+            document.getElementById('std-desc').textContent = RULES[std].desc;
+            showToast(`Standar diubah ke ${RULES[std].label}`);
+
+            if (cvText.trim().length > 30) runAudit();
+        }
+
+        // ---------- Tabs ----------
+        function switchCVTab(mode) {
+            cvSourceMode = mode;
+            const tabUp = document.getElementById('cv-tab-upload');
+            const tabMan = document.getElementById('cv-tab-manual');
+            const panUp = document.getElementById('cv-panel-upload');
+            const panMan = document.getElementById('cv-panel-manual');
+
+            if (mode === 'upload') {
+                tabUp.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5';
+                tabMan.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5';
+                panUp.classList.remove('hidden');
+                panMan.classList.add('hidden');
+                cvText = document.getElementById('cv-extracted-preview').value || '';
+            } else {
+                tabMan.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5';
+                tabUp.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5';
+                panMan.classList.remove('hidden');
+                panUp.classList.add('hidden');
+                cvText = document.getElementById('cv-manual-input').value || '';
+            }
+        }
+
+        function switchJDTab(mode) {
+            const tabImg = document.getElementById('jd-tab-image');
+            const tabTxt = document.getElementById('jd-tab-text');
+            const panImg = document.getElementById('jd-panel-image');
+            const panTxt = document.getElementById('jd-panel-text');
+
+            if (mode === 'image') {
+                tabImg.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5';
+                tabTxt.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5';
+                panImg.classList.remove('hidden');
+                panTxt.classList.add('hidden');
+                jdText = document.getElementById('jd-ocr-text').value || '';
+            } else {
+                tabTxt.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-bold transition bg-[#141414] text-[#DFC276] shadow-sm inline-flex items-center justify-center gap-1.5';
+                tabImg.className = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-[#141414] inline-flex items-center justify-center gap-1.5';
+                panTxt.classList.remove('hidden');
+                panImg.classList.add('hidden');
+                jdText = document.getElementById('jd-manual-input').value || '';
+            }
+        }
+
+        function syncManualCV() {
+            const val = document.getElementById('cv-manual-input').value;
+            cvText = val;
+            document.getElementById('cv-manual-words').textContent = `${countWords(val)} kata`;
+        }
+
+        function syncJDText(val) {
+            jdText = val;
+        }
+
+        // ---------- Client-side CV File Extraction (PDF & DOCX) ----------
+        async function handleCVFile(file) {
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'docx'].includes(ext)) {
+                showToast('Format tidak didukung! Gunakan file .PDF atau .DOCX');
+                return;
+            }
+
+            const loading = document.getElementById('cv-loading');
+            const infoBox = document.getElementById('cv-file-info');
+            loading.classList.remove('hidden');
+            infoBox.classList.add('hidden');
+
+            try {
+                let extracted = '';
+                let pageLabel = '1 dok';
+
+                if (ext === 'pdf') {
+                    document.getElementById('cv-loading-title').textContent = 'Membaca file PDF dengan PDF.js...';
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    pageLabel = `${pdf.numPages} halaman`;
+
+                    const pageTexts = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const content = await page.getTextContent();
+                        const strings = content.items.map(item => item.str);
+                        pageTexts.push(strings.join(' '));
+                    }
+                    extracted = pageTexts.join('\n\n').replace(/\s+/g, ' ').trim();
+                } else if (ext === 'docx') {
+                    document.getElementById('cv-loading-title').textContent = 'Membaca file DOCX dengan Mammoth.js...';
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    extracted = (result.value || '').trim();
+                }
+
+                cvText = extracted;
+                document.getElementById('cv-extracted-preview').value = extracted;
+                document.getElementById('cv-file-name').textContent = file.name;
+                document.getElementById('cv-file-meta').textContent = `${formatBytes(file.size)} • ${pageLabel} • ${countWords(extracted)} kata`;
+
+                infoBox.classList.remove('hidden');
+                if (extracted.length < 30) {
+                    showToast('Teks sedikit/kosong! Pastikan PDF bukan hasil scan gambar.');
+                } else {
+                    showToast(`Berhasil membaca ${file.name}!`);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengekstrak teks dari file CV');
+            } finally {
+                loading.classList.add('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function clearCVFile() {
+            cvText = '';
+            document.getElementById('cv-file-input').value = '';
+            document.getElementById('cv-extracted-preview').value = '';
+            document.getElementById('cv-file-info').classList.add('hidden');
+            showToast('File CV dihapus');
+        }
+
+        // ---------- Client-side JD Image OCR (Tesseract.js) ----------
+        async function handleJDImage(file) {
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('Gunakan file gambar (JPG, PNG, atau WEBP)');
+                return;
+            }
+
+            const ocrBox = document.getElementById('jd-ocr-box');
+            const statusText = document.getElementById('ocr-status-text');
+            const progBar = document.getElementById('ocr-progress-bar');
+            const ocrTextarea = document.getElementById('jd-ocr-text');
+
+            document.getElementById('jd-img-name').textContent = file.name;
+            document.getElementById('jd-thumb').src = URL.createObjectURL(file);
+            ocrBox.classList.remove('hidden');
+            ocrTextarea.value = '';
+            progBar.style.width = '5%';
+            statusText.textContent = 'Memulai mesin OCR...';
+
+            try {
+                const lang = RULES[currentStandard].ocrLang;
+                const worker = await Tesseract.createWorker(lang, 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            progBar.style.width = `${pct}%`;
+                            statusText.textContent = `Membaca teks loker... ${pct}%`;
+                        } else if (m.status) {
+                            statusText.textContent = `Status: ${m.status}...`;
+                        }
+                    }
+                });
+
+                const { data } = await worker.recognize(file);
+                await worker.terminate();
+
+                const cleanText = (data.text || '').trim();
+                ocrTextarea.value = cleanText;
+                jdText = cleanText;
+                progBar.style.width = '100%';
+                statusText.textContent = `Selesai! Terbaca ${countWords(cleanText)} kata.`;
+                showToast('OCR screenshot loker selesai!');
+            } catch (err) {
+                console.error(err);
+                statusText.textContent = 'Gagal membaca gambar. Coba gambar yang lebih jelas atau tab Paste Teks.';
+                progBar.style.width = '0%';
+                showToast('Proses OCR gagal');
+            }
+        }
+
+        function clearJDImage() {
+            jdText = '';
+            document.getElementById('jd-image-input').value = '';
+            document.getElementById('jd-ocr-text').value = '';
+            document.getElementById('jd-thumb').src = '';
+            document.getElementById('jd-ocr-box').classList.add('hidden');
+            showToast('Gambar loker dihapus');
+        }
+
+        // ---------- Load Demo ----------
+        function loadDemo() {
+            const d = DEMOS[currentStandard];
+            // Populate CV extracted preview & manual
+            document.getElementById('cv-extracted-preview').value = d.cv;
+            document.getElementById('cv-manual-input').value = d.cv;
+            document.getElementById('cv-manual-words').textContent = `${countWords(d.cv)} kata`;
+            document.getElementById('cv-file-name').textContent = currentStandard === 'id' ? 'CV_TTK_Lindy_Wahyu.pdf' : 'Resume_Aisyah_Diha.pdf';
+            document.getElementById('cv-file-meta').textContent = `142 KB • 1 halaman • ${countWords(d.cv)} kata`;
+            document.getElementById('cv-file-info').classList.remove('hidden');
+            cvText = d.cv;
+
+            // Populate JD text tab & switch cleanly
+            document.getElementById('jd-manual-input').value = d.jd;
+            switchJDTab('text');
+            jdText = d.jd;
+
+            runAudit();
+        }
+
+        function clearAll() {
+            clearCVFile();
+            clearJDImage();
+            document.getElementById('cv-manual-input').value = '';
+            document.getElementById('cv-manual-words').textContent = '0 kata';
+            document.getElementById('jd-manual-input').value = '';
+            cvText = '';
+            jdText = '';
+            lastAuditResult = null;
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('results-content').classList.add('hidden');
+            showToast('Semua input dibersihkan');
+        }
+
+        // ---------- Keyword Extraction ----------
+        function extractKeywords(text, std) {
+            const stop = RULES[std].stopwords;
+            const cleaned = text.toLowerCase().replace(/[^a-z0-9\/\-\+\s]/g, ' ');
+            const words = cleaned.split(/\s+/).filter(w => w.length >= 3 && !stop.has(w) && !/^\d+$/.test(w));
+            const freq = {};
+            words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+            return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 18).map(e => e[0]);
+        }
+
+        // ---------- Core ATS Audit Engine ----------
+        function runAudit() {
+            const activeCV = (cvText || '').trim();
+            if (!activeCV || activeCV.length < 25) {
+                showToast('Upload file CV (PDF/DOCX) atau klik Load Demo dulu!');
+                return;
+            }
+
+            const btn = document.getElementById('btn-run-audit');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-[#141414] border-t-transparent rounded-full animate-spin"></span><span>Menganalisis...</span>`;
+
+            setTimeout(() => {
+                const rules = RULES[currentStandard];
+                const lowerCV = activeCV.toLowerCase();
+                const wordCount = countWords(activeCV);
+
+                // Pillar 1: Format & Keterbacaan Mesin (15 pts)
+                let p1Score = 15;
+                if (wordCount < 100) p1Score = 6;
+                else if (wordCount < 180 || wordCount > 750) p1Score = 11;
+                const p1Status = p1Score >= 14 ? 'pass' : p1Score >= 10 ? 'warn' : 'fail';
+                const p1Feedback = wordCount >= 180 && wordCount <= 750
+                    ? `Teks terbaca bersih (${wordCount} kata) — ideal untuk 1–2 halaman A4 standar ATS.`
+                    : wordCount < 180
+                        ? `Teks terbaca agak singkat (${wordCount} kata). Pastikan tidak ada konten penting di dalam gambar/tabel.`
+                        : `Dokumen cukup panjang (${wordCount} kata). Pertimbangkan memadatkan agar mudah dipindai HRD.`;
+
+                // Pillar 2: Kelengkapan Bagian Wajib (20 pts)
+                const foundSections = [];
+                const missingSections = [];
+                rules.sections.forEach(s => {
+                    if (s.keys.some(k => lowerCV.includes(k))) foundSections.push(s.name);
+                    else missingSections.push(s.name);
+                });
+                const p2Score = Math.round((foundSections.length / rules.sections.length) * 20);
+                const p2Status = foundSections.length >= 4 ? 'pass' : foundSections.length >= 3 ? 'warn' : 'fail';
+                const p2Feedback = missingSections.length === 0
+                    ? `Lengkap! Semua bagian wajib terdeteksi (${foundSections.join(', ')}).`
+                    : `Terdeteksi ${foundSections.length}/${rules.sections.length} bagian. Kurang: ${missingSections.join(', ')}.`;
+
+                // Pillar 3: Kekuatan Kata Kerja Aksi (15 pts)
+                const foundVerbs = rules.actionVerbs.filter(v => new RegExp(`\\b${v}\\b`, 'i').test(lowerCV));
+                const p3Score = Math.min(15, Math.round((foundVerbs.length / 5) * 15));
+                const p3Status = foundVerbs.length >= 5 ? 'pass' : foundVerbs.length >= 2 ? 'warn' : 'fail';
+                const p3Feedback = foundVerbs.length > 0
+                    ? `Ditemukan ${foundVerbs.length} kata kerja aksi kuat (${foundVerbs.slice(0, 5).join(', ')}).`
+                    : `Belum ada kata kerja aksi kuat. Gunakan kata seperti: ${rules.actionVerbs.slice(0, 4).join(', ')}.`;
+
+                // Pillar 4: Metrik & Angka Pencapaian (15 pts)
+                const metricMatches = activeCV.match(/(\d+\s*%|\$\s?\d+|Rp\s?\d+|\d+\+|\d+\s?(tahun|bulan|pasien|klien|resep|hari|jam|years|months|clients|applicants|users|projects))/gi) || [];
+                const p4Score = Math.min(15, metricMatches.length >= 4 ? 15 : metricMatches.length * 4);
+                const p4Status = metricMatches.length >= 3 ? 'pass' : metricMatches.length >= 1 ? 'warn' : 'fail';
+                const p4Feedback = metricMatches.length >= 3
+                    ? `Sangat kuat! Terdapat ${metricMatches.length} metrik terukur (contoh: ${metricMatches.slice(0, 3).join(', ')}).`
+                    : `Baru ada ${metricMatches.length} metrik angka. Tambahkan persentase (%), jumlah klien/pasien, atau efisiensi.`;
+
+                // Pillar 5: Red Flags / Klise / Ejaan (15 pts)
+                const foundCliches = rules.cliches.filter(c => lowerCV.includes(c));
+                const p5Score = Math.max(0, 15 - (foundCliches.length * 5));
+                const p5Status = foundCliches.length === 0 ? 'pass' : foundCliches.length === 1 ? 'warn' : 'fail';
+                const p5Feedback = foundCliches.length === 0
+                    ? 'Bersih! Tidak ada klise/buzzword umum atau kata non-baku.'
+                    : `Ditemukan klise: "${foundCliches.join('", "')}". Ganti dengan pencapaian spesifik.`;
+
+                // Pillar 6: Kecocokan Kata Kunci Loker (20 pts)
+                const activeJD = (jdText || '').trim();
+                let matchedKeywords = [];
+                let missingKeywords = [];
+                let jdMatchPct = null;
+                let p6Score = 15;
+                let p6Status = 'warn';
+                let p6Feedback = 'Tambahkan teks atau screenshot loker untuk menghitung skor kecocokan kata kunci.';
+
+                if (activeJD.length > 15) {
+                    const jdKeywords = extractKeywords(activeJD, currentStandard);
+                    jdKeywords.forEach(kw => {
+                        if (lowerCV.includes(kw)) matchedKeywords.push(kw);
+                        else missingKeywords.push(kw);
+                    });
+                    jdMatchPct = jdKeywords.length > 0
+                        ? Math.round((matchedKeywords.length / jdKeywords.length) * 100)
+                        : 100;
+                    p6Score = Math.round((jdMatchPct / 100) * 20);
+                    p6Status = jdMatchPct >= 70 ? 'pass' : jdMatchPct >= 45 ? 'warn' : 'fail';
+                    p6Feedback = `Kecocokan ${jdMatchPct}% (${matchedKeywords.length}/${jdKeywords.length} kata kunci utama loker ditemukan).`;
+                }
+
+                const overallScore = Math.max(0, Math.min(100, p1Score + p2Score + p3Score + p4Score + p5Score + p6Score));
+
+                let grade = 'High Risk';
+                let summary = 'CV berisiko tinggi tersaring keluar oleh sistem ATS. Perlu optimasi menyeluruh.';
+                if (overallScore >= 85) {
+                    grade = 'ATS Ready';
+                    summary = 'Luar biasa! Struktur, kata kerja aksi, dan keterbacaan CV sudah sangat optimal.';
+                } else if (overallScore >= 65) {
+                    grade = 'Needs Optimization';
+                    summary = 'Fondasi CV sudah baik. Tingkatkan kecocokan kata kunci loker & angka pencapaian.';
+                }
+
+                // Actionable Recommendations
+                const recs = [];
+                if (missingSections.length > 0) recs.push(`Tambahkan bagian wajib yang belum terdeteksi: ${missingSections.join(', ')}.`);
+                if (foundVerbs.length < 4) recs.push(`Awali setiap poin pengalaman dengan kata kerja aksi kuat (contoh: ${rules.actionVerbs.slice(0, 4).join(', ')}).`);
+                if (metricMatches.length < 3) recs.push('Sertakan angka konkret pada pengalaman kerja (persentase peningkatan, jumlah pasien/klien, atau volume harian).');
+                if (foundCliches.length > 0) recs.push(`Hapus frasa klise "${foundCliches.join('", "')}" dan ganti dengan bukti nyata.`);
+                if (missingKeywords.length > 0) recs.push(`Sisipkan kata kunci loker yang masih kurang secara natural: ${missingKeywords.slice(0, 6).join(', ')}.`);
+                if (recs.length === 0) recs.push('CV sudah sangat solid! Pastikan nama file rapi (contoh: CV_NamaLengkap_Posisi.pdf) sebelum dikirim.');
+
+                const pillars = [
+                    { icon: 'cpu', title: '1. Format & Keterbacaan Mesin', score: p1Score, max: 15, status: p1Status, feedback: p1Feedback },
+                    { icon: 'layout-list', title: '2. Kelengkapan Bagian Wajib', score: p2Score, max: 20, status: p2Status, feedback: p2Feedback },
+                    { icon: 'zap', title: '3. Kekuatan Kata Kerja Aksi', score: p3Score, max: 15, status: p3Status, feedback: p3Feedback },
+                    { icon: 'trending-up', title: '4. Metrik & Angka Pencapaian', score: p4Score, max: 15, status: p4Status, feedback: p4Feedback },
+                    { icon: 'alert-octagon', title: '5. Red Flags / Klise / Ejaan', score: p5Score, max: 15, status: p5Status, feedback: p5Feedback },
+                    { icon: 'target', title: '6. Kecocokan Kata Kunci Loker', score: p6Score, max: 20, status: p6Status, feedback: p6Feedback }
+                ];
+
+                lastAuditResult = {
+                    standardLabel: rules.label,
+                    overallScore,
+                    grade,
+                    summary,
+                    jdMatchPct,
+                    matchedKeywords,
+                    missingKeywords,
+                    pillars,
+                    recs
+                };
+
+                renderResults(lastAuditResult);
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="scan-search" class="w-4 h-4"></i><span>Run ATS Audit</span>`;
+                if (window.lucide) lucide.createIcons();
+            }, 350);
+        }
+
+        // ---------- Render Dashboard ----------
+        function renderResults(res) {
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('results-content').classList.remove('hidden');
+
+            document.getElementById('print-std-label').textContent = res.standardLabel;
+            document.getElementById('print-date').textContent = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+
+            const circumference = 314.16;
+            const offset = circumference - (res.overallScore / 100) * circumference;
+            const circle = document.getElementById('score-gauge-circle');
+            circle.style.strokeDashoffset = offset;
+            circle.style.stroke = res.overallScore >= 85 ? '#DFC276'
+                : res.overallScore >= 65 ? '#C9A84C'
+                    : '#e11d48';
+
+            document.getElementById('score-number').textContent = res.overallScore;
+            document.getElementById('score-grade-badge').textContent = res.grade;
+            document.getElementById('score-std-pill').textContent = res.standardLabel;
+            document.getElementById('score-summary-text').textContent = res.summary;
+
+            // JD Match
+            const jdCard = document.getElementById('jd-match-card');
+            if (res.jdMatchPct !== null) {
+                jdCard.classList.remove('hidden');
+                document.getElementById('jd-match-pct').textContent = `${res.jdMatchPct}%`;
+                document.getElementById('jd-progress-bar').style.width = `${res.jdMatchPct}%`;
+                document.getElementById('matched-count').textContent = res.matchedKeywords.length;
+                document.getElementById('missing-count').textContent = res.missingKeywords.length;
+
+                document.getElementById('matched-chips').innerHTML = res.matchedKeywords.length
+                    ? res.matchedKeywords.map(k => `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">${k}</span>`).join('')
+                    : `<span class="text-xs text-slate-400 italic">Belum ada kata kunci cocok.</span>`;
+
+                document.getElementById('missing-chips').innerHTML = res.missingKeywords.length
+                    ? res.missingKeywords.map(k => `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">${k}</span>`).join('')
+                    : `<span class="text-xs text-emerald-700 font-medium">Lengkap! Semua kata kunci utama sudah masuk.</span>`;
+            } else {
+                jdCard.classList.add('hidden');
+            }
+
+            // 6 Pillars
+            const grid = document.getElementById('pillars-grid');
+            grid.innerHTML = '';
+            res.pillars.forEach(p => {
+                const badgeStyle = p.status === 'pass'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : p.status === 'warn'
+                        ? 'bg-[#FAF6EB] text-[#8F6B20] border-[#DFC276]'
+                        : 'bg-rose-50 text-rose-700 border-rose-200';
+                const statusLabel = p.status === 'pass' ? 'PASS' : p.status === 'warn' ? 'WARN' : 'NEEDS FIX';
+
+                const card = document.createElement('div');
+                card.className = 'print-break-avoid bg-white rounded-2xl p-4 sm:p-5 border border-[#E5DAC1] shadow-sm flex flex-col gap-2.5';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-[#FAF8F4] text-[#B8933A] border border-[#E5DAC1] shrink-0">
+                                <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="text-xs sm:text-sm font-bold text-[#141414] leading-snug">${p.title}</h4>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider border ${badgeStyle} shrink-0">${statusLabel}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-semibold text-[#8F6B20]">
+                        <span>Skor: ${p.score} / ${p.max}</span>
+                        <div class="flex-1 h-1.5 bg-[#F3EDE0] rounded-full overflow-hidden">
+                            <div class="h-full gold-bar rounded-full" style="width:${Math.round((p.score / p.max) * 100)}%"></div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">${p.feedback}</p>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Recommendations
+            document.getElementById('recommendations-list').innerHTML = res.recs.map(r => `<li>${r}</li>`).join('');
+
+            if (window.lucide) lucide.createIcons();
+            if (window.innerWidth < 1024) {
+                document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // ---------- Copy WhatsApp Report ----------
+        function copyWhatsAppReport() {
+            if (!lastAuditResult) {
+                showToast('Jalankan Run ATS Audit terlebih dahulu');
+                return;
+            }
+            const r = lastAuditResult;
+            const jdInfo = r.jdMatchPct !== null
+                ? `\n🎯 *Kecocokan Loker:* ${r.jdMatchPct}%\n⚠️ *Missing Keywords:* ${r.missingKeywords.length ? r.missingKeywords.slice(0, 8).join(', ') : 'Lengkap'}`
+                : '';
+            const pillarsText = r.pillars
+                .map(p => `${p.status === 'pass' ? '✅' : p.status === 'warn' ? '⚠️' : '❌'} *${p.title}* (${p.score}/${p.max})\n   ${p.feedback}`)
+                .join('\n\n');
+
+            const text = `✨ *LAPORAN AUDIT ATS — ShaÉlite Studio*\n`
+                + `Standar: ${r.standardLabel}\n`
+                + `────────────────────\n`
+                + `📊 *Skor ATS: ${r.overallScore}/100 (${r.grade})*${jdInfo}\n\n`
+                + `*RINGKASAN 6 PILAR AUDIT:*\n\n`
+                + `${pillarsText}\n\n`
+                + `────────────────────\n`
+                + `Siap optimasi CV agar lolos saringan HRD & tampil elegan? Balas pesan ini untuk layanan *ShaÉlite Bespoke CV & Cover Letter* ✨`;
+
+            const fallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Laporan WhatsApp berhasil disalin!');
+                } catch (e) {
+                    showToast('Gagal menyalin teks');
+                }
+                document.body.removeChild(ta);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('Laporan WhatsApp berhasil disalin!')).catch(fallback);
+            } else {
+                fallback();
+            }
+        }
+
+        // ---------- Wire Up Drag & Drop + File Inputs ----------
+        function bindDropzone(zoneId, inputId, handler) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) handler(e.target.files[0]);
+            });
+
+            ['dragenter', 'dragover'].forEach(ev => {
+                zone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                zone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.remove('dropzone-active');
+                });
+            });
+            zone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) handler(file);
+            });
+        }
+
+        window.onload = function() {
+            bindDropzone('cv-dropzone', 'cv-file-input', handleCVFile);
+            bindDropzone('jd-dropzone', 'jd-image-input', handleJDImage);
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
