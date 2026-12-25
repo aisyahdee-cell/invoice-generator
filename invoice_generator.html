@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShaÉlite — Invoice Generator & Arsip (Mix Gold Edition)</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- html2canvas & jsPDF for real PDF, PNG, and JPG exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF8F4;
+            color: #1C1B18;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Metallic Gold Gradients */
+        .gold-bar {
+            background: linear-gradient(90deg, #9A7426 0%, #C9A84C 28%, #DFC276 52%, #B8933A 78%, #8F6B20 100%);
+        }
+        .gold-text {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 45%, #B8933A 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 50%, #B8933A 100%);
+            color: #1C1B18;
+        }
+        .gold-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        /* Custom Scrollbars */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f5f1e8;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d4c49a;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #B8933A;
+        }
+
+        /* A4 Invoice Paper Card */
+        .invoice-paper {
+            background: #ffffff;
+            width: 100%;
+            max-width: 794px;
+            min-height: 1060px;
+            margin: 0 auto;
+            border: 1px solid rgba(201, 168, 76, 0.45);
+            box-shadow: 0 24px 48px -12px rgba(28, 27, 24, 0.16), 0 0 0 1px rgba(201, 168, 76, 0.15);
+        }
+
+        /* Clean A4 Print Mode */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0mm;
+            }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #view-editor {
+                display: block !important;
+            }
+            #preview-panel {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .invoice-paper {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Metallic Gold Bar -->
+    <div class="h-1.5 w-full gold-bar no-print"></div>
+
+    <!-- ========================================================= -->
+    <!-- HEADER                                                    -->
+    <!-- ========================================================= -->
+    <header class="no-print bg-[#1C1B18] border-b border-[#C9A84C]/40 px-4 sm:px-6 py-3 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl gold-bar flex items-center justify-center text-[#1C1B18] font-serif-display font-bold text-lg shadow-sm shrink-0">
+                    S
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-serif-display text-xl sm:text-2xl font-bold gold-text leading-none">ShaÉlite</h1>
+                        <span class="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#2a2823] text-[#E5DEC9] border border-[#C9A84C]/35">
+                            <span id="sync-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="sync-text">Memuat arsip...</span>
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-[#DFD5BD] mt-0.5" data-i18n="tagline">Bespoke CV ATS &amp; Cover Letter Studio — Anti-Template</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs & Language Switch -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex bg-[#2a2823] p-1 rounded-xl border border-[#C9A84C]/30">
+                    <button type="button" id="nav-tab-editor" onclick="switchMainView('editor')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="tabEditor">Buat Invoice</span>
+                    </button>
+                    <button type="button" id="nav-tab-recap" onclick="switchMainView('recap')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="tabRecap">Rekap &amp; Arsip</span>
+                        <span id="recap-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-[#C9A84C]/25 text-[#DFC276]">0</span>
+                    </button>
+                </div>
+
+                <!-- Language Switch -->
+                <div class="inline-flex bg-[#2a2823] p-1 rounded-xl border border-[#C9A84C]/30">
+                    <button type="button" id="lang-btn-id" onclick="setLanguage('id')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition gold-btn">ID</button>
+                    <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-[#DFD5BD] hover:text-white">EN</button>
+                </div>
+
+                <!-- Quick Export Actions -->
+                <div class="hidden xl:flex items-center gap-1.5">
+                    <button type="button" onclick="saveCurrentToRecap()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2a2823] text-[#DFC276] border border-[#C9A84C]/45 hover:bg-[#36332c] transition">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="btnSaveRecap">Simpan ke Rekap</span>
+                    </button>
+                    <button type="button" onclick="copyWhatsAppMessage()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2a2823] text-[#E5DEC9] border border-[#C9A84C]/35 hover:bg-[#36332c] transition">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="btnCopyWA">Copy WA</span>
+                    </button>
+                    <button type="button" id="btn-export-pdf" onclick="exportInvoicePDF()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold gold-btn shadow-sm transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="btnSavePDF">Save PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: EDITOR & LIVE PREVIEW                             -->
+    <!-- ========================================================= -->
+    <div id="view-editor" class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6">
+
+        <!-- Mobile Form / Preview Toggle -->
+        <div class="no-print lg:hidden flex gap-2 mb-4">
+            <button type="button" id="mobile-btn-form" onclick="switchMobilePane('form')"
+                class="flex-1 py-2 rounded-xl text-xs font-bold bg-[#1C1B18] text-[#DFC276] transition" data-i18n="mobileForm">Edit Form</button>
+            <button type="button" id="mobile-btn-preview" onclick="switchMobilePane('preview')"
+                class="flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition" data-i18n="mobilePreview">Live Preview</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT: EDITOR PANEL -->
+            <section id="editor-panel" class="no-print lg:col-span-5 space-y-5">
+
+                <!-- 1. Brand Identity -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#e5dac1] shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-[#1C1B18] flex items-center gap-2">
+                            <i data-lucide="store" class="w-4 h-4 text-[#B8933A]"></i>
+                            <span data-i18n="secBrand">Identitas Brand (Paten)</span>
+                        </h2>
+                        <button type="button" id="btn-remove-logo" onclick="removeLogo()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline" data-i18n="btnRemoveLogo">Hapus Logo</button>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblLogo">Upload Logo ShaÉlite (PNG/JPG - Opsional)</label>
+                        <input type="file" id="input-logo" accept="image/*" onchange="handleLogoUpload(event)"
+                            class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#FAF6EB] file:text-[#8F6B20] hover:file:bg-[#f2e8cf] border border-[#e0d6be] rounded-xl p-1">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblBrandName">Nama Brand</label>
+                            <input type="text" value="ShaÉlite" readonly class="w-full rounded-xl border border-[#e0d6be] bg-[#FAF8F4] px-3 py-2 text-xs font-bold text-[#1C1B18]">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblTagline">Tagline (Otomatis sesuai bahasa)</label>
+                            <input type="text" id="brand-tagline" value="Bespoke CV ATS & Cover Letter Studio — Anti-Template" readonly class="w-full rounded-xl border border-[#e0d6be] bg-[#FAF8F4] px-3 py-2 text-xs text-slate-600">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">WhatsApp</label>
+                            <input type="text" id="brand-wa" placeholder="08xx-xxxx-xxxx" oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Instagram</label>
+                            <input type="text" id="brand-ig" placeholder="@shaelite.studio" oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblBrandEmail">Email / Shopee Bisnis</label>
+                        <input type="text" id="brand-email" placeholder="shaelite.studio@gmail.com | shopee.co.id/..." oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    </div>
+                </div>
+
+                <!-- 2. Invoice Details -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#e5dac1] shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-[#1C1B18] flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-4 h-4 text-[#B8933A]"></i>
+                            <span data-i18n="secInvoice">Detail Invoice</span>
+                        </h2>
+                        <button type="button" onclick="resetFormBlank()" class="text-[11px] font-semibold text-[#9A7426] hover:underline" data-i18n="btnClear">Kosongkan</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblInvNo">Nomor Invoice (Otomatis)</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="inv-number" oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                                <button type="button" onclick="applyNextInvoiceNumber(true)" title="Auto Increment" class="px-2.5 rounded-xl bg-[#FAF6EB] border border-[#DFC276] text-[#8F6B20] hover:bg-[#f2e8cf] transition">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblDate">Tanggal</label>
+                            <input type="date" id="inv-date" onchange="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblStatus">Status Pembayaran</label>
+                            <select id="inv-status" onchange="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                                <option value="BELUM LUNAS">BELUM LUNAS / UNPAID</option>
+                                <option value="DP">DP / DEPOSIT</option>
+                                <option value="LUNAS">LUNAS / PAID</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblCurrency">Mata Uang</label>
+                            <select id="currency-select" onchange="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                                <option value="IDR">IDR (Rp)</option>
+                                <option value="USD">USD ($)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Client Details -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#e5dac1] shadow-sm space-y-3">
+                    <h2 class="text-sm font-bold text-[#1C1B18] flex items-center gap-2">
+                        <i data-lucide="user-round" class="w-4 h-4 text-[#B8933A]"></i>
+                        <span data-i18n="secClient">Detail Klien</span>
+                    </h2>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblClientName">Nama Klien</label>
+                        <input type="text" id="client-name" placeholder="Nama lengkap klien..." oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblClientContact">WA / Email / IG Klien</label>
+                            <input type="text" id="client-contact" placeholder="08xx / email@gmail.com" oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblClientTarget">Target Posisi / Instansi</label>
+                            <input type="text" id="client-target" placeholder="Misal: HR Staff — PT..." oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Service Items & Official ShaÉlite Presets -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#e5dac1] shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-[#1C1B18] flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-4 h-4 text-[#B8933A]"></i>
+                            <span data-i18n="secServices">Rincian Layanan</span>
+                        </h2>
+                        <button type="button" onclick="addLineItem()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1C1B18] text-[#DFC276] text-xs font-semibold hover:bg-[#2c2a24] transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnAddRow">Tambah Baris</span>
+                        </button>
+                    </div>
+
+                    <!-- Signature Bundles -->
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#9A7426]" data-i18n="lblPresetBundles">Paket Utama (Signature Bundles):</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addPreset('Paket Essential (ID)', 'CV ATS-Friendly 1 hal (ID), PDF+DOCX, 1x revisi ringan', 35000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition">+ Essential ID (35k)</button>
+                            <button type="button" onclick="addPreset('Paket Essential (EN)', 'ATS-Friendly Resume 1 page (EN), PDF+DOCX, 1x minor revision', 50000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition">+ Essential EN (50k)</button>
+                            <button type="button" onclick="addPreset('Paket Signature (ID)', 'Full Rewrite CV ATS + Cover Letter Custom + Free 1x Audit ATS ID + Pas Foto', 75000)" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1C1B18] text-[#DFC276] border border-[#C9A84C]/50 hover:bg-[#2e2c26] transition">+ Signature ID (75k) ★</button>
+                            <button type="button" onclick="addPreset('Paket Signature (EN)', 'Full Rewrite ATS Resume (EN) + Cover Letter + Free 1x Global ATS Audit', 95000)" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1C1B18] text-[#DFC276] border border-[#C9A84C]/50 hover:bg-[#2e2c26] transition">+ Signature EN (95k)</button>
+                            <button type="button" onclick="addPreset('Executive Bilingual (ID + EN)', 'CV ATS & Cover Letter 2 Bahasa + Dual-Standard ATS Audit + 3x revisi', 135000)" class="px-2.5 py-1 rounded-full text-[11px] font-bold gold-btn shadow-sm transition">+ Exec Bilingual (135k)</button>
+                        </div>
+                    </div>
+
+                    <!-- À La Carte & LinkedIn -->
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#9A7426]" data-i18n="lblPresetAlaCarte">Layanan Satuan &amp; LinkedIn:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addPreset('Optimasi Profil LinkedIn', 'Headline, About, Experience SEO Keyword & struktur recruiter-friendly', 75000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-[#1C1B18] border border-[#C9A84C]/60 hover:bg-[#FAF6EB] transition">+ Optimasi LinkedIn (75k)</button>
+                            <button type="button" onclick="addPreset('CV ATS Rewrite (ID)', 'Full rewrite + penyesuaian keyword loker + 1x cek ATS ID', 45000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ CV Rewrite ID (45k)</button>
+                            <button type="button" onclick="addPreset('CV ATS Rewrite (EN)', 'Global standard rewrite, action verbs & metrics + 1x ATS check', 60000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ CV Rewrite EN (60k)</button>
+                            <button type="button" onclick="addPreset('Custom Cover Letter (ID)', 'Surat lamaran custom 4 paragraf spesifik posisi', 30000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Cover Letter ID (30k)</button>
+                            <button type="button" onclick="addPreset('Custom Cover Letter (EN)', 'Tailored English cover letter for target role', 40000)" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Cover Letter EN (40k)</button>
+                        </div>
+                    </div>
+
+                    <!-- Add-Ons -->
+                    <div class="space-y-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#9A7426]" data-i18n="lblPresetAddOns">Add-Ons:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="addPreset('Audit ATS Checker + Laporan', 'Laporan skor ATS & rekomendasi keyword', 15000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ ATS Audit (15k)</button>
+                            <button type="button" onclick="addPreset('Proofreading & Grammar Check', 'Cek typo, PUEBI/EYD atau grammar EN', 15000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Proofreading (15k)</button>
+                            <button type="button" onclick="addPreset('Translate CV (ID ↔ EN)', 'Terjemahan profesional anti-kaku', 25000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Translate (25k)</button>
+                            <button type="button" onclick="addPreset('Edit Pas Foto (4x6 / 3x4)', 'Ganti background & rapikan ukuran', 10000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Pas Foto (10k)</button>
+                            <button type="button" onclick="addPreset('Layanan Ekspres (< 12 Jam)', 'Prioritas pengerjaan kilat', 20000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Ekspres (20k)</button>
+                            <button type="button" onclick="addPreset('Revisi Tambahan', '1x revisi ekstra', 10000)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">+ Revisi (10k)</button>
+                        </div>
+                    </div>
+
+                    <div id="items-editor-container" class="space-y-2.5"></div>
+
+                    <!-- Discount -->
+                    <div class="pt-2 border-t border-[#e5dac1]">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblDiscount">Diskon / Harga Promo (Opsional)</label>
+                        <div class="flex gap-2">
+                            <select id="discount-type" onchange="renderPreview()" class="rounded-xl border border-[#e0d6be] px-2.5 py-2 text-xs font-semibold">
+                                <option value="amt">Nominal</option>
+                                <option value="pct">%</option>
+                            </select>
+                            <input type="number" id="discount-value" min="0" placeholder="0" oninput="renderPreview()" class="flex-1 rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Payment & Terms -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#e5dac1] shadow-sm space-y-3">
+                    <h2 class="text-sm font-bold text-[#1C1B18] flex items-center gap-2">
+                        <i data-lucide="wallet" class="w-4 h-4 text-[#B8933A]"></i>
+                        <span data-i18n="secPayment">Pembayaran &amp; Ketentuan</span>
+                    </h2>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblPayInfo">Rekening Bank / E-Wallet</label>
+                        <textarea id="payment-info" rows="2" placeholder="BCA: 1234567890 a/n Aisyah Diha&#10;GoPay / DANA: 08xx-xxxx-xxxx" oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblNotes">Catatan Tambahan (Opsional)</label>
+                        <textarea id="inv-notes" rows="3" placeholder="Kosongkan untuk menampilkan Ketentuan DP & Pembatalan standar ShaÉlite..." oninput="renderPreview()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT: LIVE PREVIEW A4 -->
+            <section id="preview-panel" class="hidden lg:flex lg:col-span-7 flex-col gap-4 items-center">
+
+                <!-- Export Action Bar -->
+                <div class="no-print w-full max-w-[794px] bg-white rounded-2xl p-3 border border-[#e5dac1] shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="saveCurrentToRecap()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1C1B18] text-[#DFC276] hover:bg-[#2c2a24] transition">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnSaveRecap">Simpan ke Rekap</span>
+                        </button>
+                        <button type="button" onclick="copyWhatsAppMessage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="btnCopyWA">Copy WA</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="exportInvoiceImage('png')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">PNG</button>
+                        <button type="button" onclick="exportInvoiceImage('jpeg')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">JPG</button>
+                        <button type="button" onclick="window.print()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">Print</button>
+                        <button type="button" onclick="exportInvoicePDF()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold gold-btn shadow-sm transition">
+                            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                            <span>PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- A4 Invoice Card -->
+                <div id="invoice-capture-card" class="invoice-paper rounded-2xl overflow-hidden flex flex-col justify-between">
+                    <div>
+                        <div class="h-2.5 w-full gold-bar"></div>
+                        <div class="p-8 sm:p-10 space-y-8">
+                            <!-- Header -->
+                            <div class="flex flex-wrap justify-between items-start gap-6 border-b border-[#e5dac1] pb-6">
+                                <div class="flex items-start gap-4">
+                                    <img id="prev-logo" src="" alt="Logo ShaÉlite" class="hidden w-16 h-16 object-contain rounded-xl border border-[#e5dac1] bg-white p-1">
+                                    <div>
+                                        <h1 class="font-serif-display text-3xl sm:text-4xl font-bold text-[#1C1B18] tracking-wide leading-none">ShaÉlite</h1>
+                                        <p id="prev-brand-tagline" class="text-xs font-medium text-[#9A7426] mt-1.5">Bespoke CV ATS &amp; Cover Letter Studio — Anti-Template</p>
+                                        <div class="mt-3 space-y-1 text-xs text-slate-600">
+                                            <p id="prev-wa-wrap" class="hidden"><span class="font-semibold text-[#9A7426]">WA:</span> <span id="prev-brand-wa"></span></p>
+                                            <p id="prev-ig-wrap" class="hidden"><span class="font-semibold text-[#9A7426]">IG:</span> <span id="prev-brand-ig"></span></p>
+                                            <p id="prev-email-wrap" class="hidden"><span class="font-semibold text-[#9A7426]">Email:</span> <span id="prev-brand-email"></span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-left sm:text-right">
+                                    <p class="font-serif-display text-2xl sm:text-3xl font-bold text-[#1C1B18] tracking-widest">INVOICE</p>
+                                    <p id="prev-inv-number" class="text-sm font-bold text-[#9A7426] mt-1">SE-2026-001</p>
+                                    <div class="mt-3">
+                                        <span id="prev-status-badge" class="inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase border bg-[#C9A84C]/15 text-[#DFC276] border-[#C9A84C]/65">BELUM LUNAS</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Billed To & Date -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-[#FAF8F4] rounded-2xl p-5 border border-[#e5dac1]">
+                                <div>
+                                    <p id="prev-bill-to-lbl" class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426] mb-1.5">Ditagihkan Kepada</p>
+                                    <p id="prev-client-name" class="text-base font-bold text-[#1C1B18]">—</p>
+                                    <p id="prev-client-contact" class="hidden text-xs text-slate-600 mt-1"></p>
+                                    <p id="prev-client-target" class="hidden text-xs font-medium text-[#8F6B20] mt-1"></p>
+                                </div>
+                                <div class="sm:text-right">
+                                    <p id="prev-issue-date-lbl" class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426] mb-1.5">Tanggal Terbit</p>
+                                    <p id="prev-inv-date" class="text-sm font-bold text-[#1C1B18]">-</p>
+                                </div>
+                            </div>
+
+                            <!-- Items Table -->
+                            <div class="border border-[#e5dac1] rounded-2xl overflow-hidden">
+                                <table class="w-full text-xs sm:text-sm">
+                                    <thead class="bg-[#1C1B18] text-[#DFC276]">
+                                        <tr>
+                                            <th id="prev-th-desc" class="py-3 px-4 text-left font-semibold uppercase text-[10px] tracking-wider">Deskripsi Layanan</th>
+                                            <th class="py-3 px-3 text-center font-semibold uppercase text-[10px] tracking-wider w-16">Qty</th>
+                                            <th id="prev-th-price" class="py-3 px-4 text-right font-semibold uppercase text-[10px] tracking-wider w-32">Harga</th>
+                                            <th id="prev-th-amount" class="py-3 px-4 text-right font-semibold uppercase text-[10px] tracking-wider w-32">Jumlah</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="prev-items-tbody" class="divide-y divide-[#e5dac1] bg-white"></tbody>
+                                </table>
+                            </div>
+
+                            <!-- Totals -->
+                            <div class="flex justify-end">
+                                <div class="w-full sm:w-80 space-y-2 text-xs sm:text-sm">
+                                    <div class="flex justify-between text-slate-600 px-1">
+                                        <span>Subtotal</span>
+                                        <span id="prev-subtotal" class="font-semibold text-[#1C1B18]">Rp 0</span>
+                                    </div>
+                                    <div id="prev-discount-row" class="hidden flex justify-between text-rose-600 px-1">
+                                        <span id="prev-discount-label">Diskon</span>
+                                        <span id="prev-discount-amount" class="font-semibold">- Rp 0</span>
+                                    </div>
+                                    <div class="flex justify-between items-center bg-[#1C1B18] text-[#FAF8F4] px-4 py-3 rounded-xl border border-[#C9A84C]/50">
+                                        <span id="prev-total-label" class="text-xs font-bold uppercase tracking-wider text-[#DFC276]">Total Tagihan</span>
+                                        <span id="prev-grand-total" class="font-serif-display text-xl font-bold">Rp 0</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Payment Info & Terms -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#e5dac1] text-xs">
+                                <div>
+                                    <p id="prev-payment-lbl" class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426] mb-1.5">Informasi Pembayaran</p>
+                                    <p id="prev-payment-info" class="text-slate-700 whitespace-pre-line leading-relaxed">-</p>
+                                </div>
+                                <div>
+                                    <p id="prev-notes-lbl" class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7426] mb-1.5">Ketentuan &amp; Pembatalan</p>
+                                    <p id="prev-notes" class="text-slate-600 whitespace-pre-line leading-relaxed text-[11px]"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="px-8 py-5 bg-[#FAF8F4] border-t border-[#e5dac1] text-center space-y-1.5">
+                        <p id="prev-thankyou-note" class="font-serif-display italic text-sm sm:text-base text-[#8F6B20]">
+                            Terima kasih telah mempercayakan perjalanan karier Anda bersama ShaÉlite.
+                        </p>
+                        <p id="prev-footer-note" class="text-[11px] text-[#7A6B48]">Dokumen resmi diterbitkan secara elektronik tanpa memerlukan tanda tangan basah.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: REKAP & ARSIP (FILTER 2026–2046 + OTHERS)         -->
+    <!-- ========================================================= -->
+    <div id="view-recap" class="hidden flex-1 max-w-[1400px] w-full mx-auto p-4 sm:p-6 space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#9A7426]" data-i18n="recapKicker">Arsip &amp; Pembukuan Real-Time</p>
+                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-[#1C1B18]" data-i18n="recapTitle">Rekap &amp; Arsip Invoice</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1" data-i18n="recapSub">Filter arsip per bulan dan per tahun (2026–2046 atau Others). Tersimpan aman saat Anda update HTML.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="backupArchiveJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Backup (.JSON)</span>
+                </button>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#e0d6be] hover:bg-[#FAF6EB] transition">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>Restore (.JSON)</span>
+                    <input type="file" accept=".json,application/json" onchange="restoreArchiveJSON(event)" class="hidden">
+                </label>
+                <button type="button" onclick="exportFilteredCSV()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold gold-btn shadow-sm transition">
+                    <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="btnExportCSV">Export CSV (Filtered)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblFilterYear">Filter Tahun (2026–2046)</label>
+                <div class="flex gap-2">
+                    <select id="filter-year" onchange="handleYearFilterChange()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40"></select>
+                    <input type="text" id="filter-year-custom" maxlength="4" placeholder="YYYY" oninput="renderRecapTable()" class="hidden w-24 rounded-xl border border-[#C9A84C] px-3 py-2 text-xs font-bold focus:outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblFilterMonth">Filter Bulan</label>
+                <select id="filter-month" onchange="renderRecapTable()" class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40"></select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1" data-i18n="lblSearch">Cari Klien / No. Invoice</label>
+                <input type="text" id="filter-search" oninput="renderRecapTable()" placeholder="Ketik nama klien..." class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-[#1C1B18] text-[#FAF8F4] rounded-2xl p-5 border border-[#C9A84C]/50">
+                <p class="text-[11px] uppercase tracking-wider text-[#DFC276]" data-i18n="kpiRevLbl">Total Omzet (IDR)</p>
+                <p id="kpi-total-revenue" class="font-serif-display text-2xl sm:text-3xl font-bold mt-1">Rp 0</p>
+                <p id="kpi-filter-label" class="text-[11px] text-[#E5DEC9] mt-1">Semua Tahun</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-[#e5dac1] shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#9A7426]" data-i18n="kpiCountLbl">Total Invoice</p>
+                <p id="kpi-total-count" class="font-serif-display text-2xl sm:text-3xl font-bold text-[#1C1B18] mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-1" data-i18n="kpiCountSub">Sesuai filter bulan &amp; tahun</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-[#e5dac1] shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#9A7426]" data-i18n="kpiStatusLbl">Lunas vs Belum Lunas</p>
+                <p id="kpi-paid-vs-unpaid" class="font-serif-display text-2xl sm:text-3xl font-bold text-[#1C1B18] mt-1">0 / 0</p>
+                <p id="kpi-paid-amount" class="text-[11px] text-emerald-700 font-semibold mt-1">Lunas: Rp 0</p>
+            </div>
+        </div>
+
+        <!-- Archive Table -->
+        <div class="bg-white rounded-2xl border border-[#e5dac1] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-xs sm:text-sm">
+                    <thead class="bg-[#FAF8F4] border-b border-[#e5dac1] text-[#8F6B20] uppercase text-[10px] tracking-wider">
+                        <tr>
+                            <th class="py-3 px-4 text-left" data-i18n="thDate">Tanggal</th>
+                            <th class="py-3 px-4 text-left" data-i18n="thInvNo">No. Invoice</th>
+                            <th class="py-3 px-4 text-left" data-i18n="thClient">Nama Klien</th>
+                            <th class="py-3 px-4 text-left" data-i18n="thRole">Target Posisi</th>
+                            <th class="py-3 px-4 text-right" data-i18n="thTotal">Total</th>
+                            <th class="py-3 px-4 text-center" data-i18n="thStatus">Status</th>
+                            <th class="py-3 px-4 text-center" data-i18n="thAction">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recap-tbody" class="divide-y divide-[#f0e9d8]"></tbody>
+                </table>
+            </div>
+            <div id="recap-empty" class="py-12 px-4 text-center">
+                <p class="font-serif-display text-lg font-bold text-[#1C1B18]" data-i18n="emptyRecapTitle">Belum ada arsip pada periode ini</p>
+                <p class="text-xs text-slate-500 mt-1" data-i18n="emptyRecapSub">Simpan invoice dari tab Buat Invoice atau ubah filter bulan/tahun.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-box" class="bg-[#1C1B18] text-[#FAF8F4] border border-[#C9A84C]/60 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-[#DFC276]"></i>
+            <span id="toast-text">Siap!</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC (Standard Script - 100% Reactive)       -->
+    <!-- ========================================================= -->
+    <script>
+        const LOCAL_KEY = 'shaelite_invoices_v1';
+
+        const MONTHS = {
+            id: ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],
+            en: ['January','February','March','April','May','June','July','August','September','October','November','December']
+        };
+
+        const I18N = {
+            id: {
+                tagline: 'Bespoke CV ATS & Cover Letter Studio — Anti-Template',
+                tabEditor: 'Buat Invoice',
+                tabRecap: 'Rekap & Arsip',
+                btnSaveRecap: 'Simpan ke Rekap',
+                btnCopyWA: 'Copy WA',
+                btnSavePDF: 'Save PDF',
+                mobileForm: 'Edit Form',
+                mobilePreview: 'Live Preview',
+                secBrand: 'Identitas Brand (Paten)',
+                btnRemoveLogo: 'Hapus Logo',
+                lblLogo: 'Upload Logo ShaÉlite (PNG/JPG - Opsional)',
+                lblBrandName: 'Nama Brand',
+                lblTagline: 'Tagline (Otomatis sesuai bahasa)',
+                lblBrandEmail: 'Email / Shopee Bisnis',
+                secInvoice: 'Detail Invoice',
+                btnClear: 'Kosongkan',
+                lblInvNo: 'Nomor Invoice (Otomatis)',
+                lblDate: 'Tanggal',
+                lblStatus: 'Status Pembayaran',
+                lblCurrency: 'Mata Uang',
+                secClient: 'Detail Klien',
+                lblClientName: 'Nama Klien',
+                lblClientContact: 'WA / Email / IG Klien',
+                lblClientTarget: 'Target Posisi / Instansi',
+                secServices: 'Rincian Layanan',
+                btnAddRow: 'Tambah Baris',
+                lblPresetBundles: 'Paket Utama (Signature Bundles):',
+                lblPresetAlaCarte: 'Layanan Satuan & LinkedIn:',
+                lblPresetAddOns: 'Add-Ons:',
+                lblDiscount: 'Diskon / Harga Promo (Opsional)',
+                secPayment: 'Pembayaran & Ketentuan',
+                lblPayInfo: 'Rekening Bank / E-Wallet',
+                lblNotes: 'Catatan Tambahan (Opsional)',
+                billTo: 'Ditagihkan Kepada',
+                issueDate: 'Tanggal Terbit',
+                thDesc: 'Deskripsi Layanan',
+                thPrice: 'Harga',
+                thAmount: 'Jumlah',
+                discount: 'Diskon',
+                totalTagihan: 'Total Tagihan',
+                payInfoTitle: 'Informasi Pembayaran',
+                notesTitle: 'Ketentuan & Pembatalan',
+                defaultNotes: '• DP minimal 50% (maksimal 100%) sebelum pengerjaan dimulai.\n• DP tidak dapat dikembalikan (non-refundable) jika klien membatalkan pesanan.\n• File final bersih (tanpa watermark) dikirim setelah pelunasan 100%.',
+                thankYouNote: 'Terima kasih telah mempercayakan perjalanan karier Anda bersama ShaÉlite.',
+                footerNote: 'Dokumen resmi diterbitkan secara elektronik tanpa memerlukan tanda tangan basah.',
+                recapKicker: 'Arsip & Pembukuan Real-Time',
+                recapTitle: 'Rekap & Arsip Invoice',
+                recapSub: 'Filter arsip per bulan dan per tahun (2026–2046 atau Others). Tersimpan aman saat Anda update HTML.',
+                btnExportCSV: 'Export CSV (Filtered)',
+                lblFilterYear: 'Filter Tahun (2026–2046)',
+                lblFilterMonth: 'Filter Bulan',
+                lblSearch: 'Cari Klien / No. Invoice',
+                allYears: 'Semua Tahun',
+                otherYear: 'Others (Ketik Manual)',
+                allMonths: 'Semua Bulan',
+                kpiRevLbl: 'Total Omzet (IDR)',
+                kpiCountLbl: 'Total Invoice',
+                kpiCountSub: 'Sesuai filter bulan & tahun',
+                kpiStatusLbl: 'Lunas vs Belum Lunas',
+                thDate: 'Tanggal',
+                thInvNo: 'No. Invoice',
+                thClient: 'Nama Klien',
+                thRole: 'Target Posisi',
+                thTotal: 'Total',
+                thStatus: 'Status',
+                thAction: 'Aksi',
+                emptyRecapTitle: 'Belum ada arsip pada periode ini',
+                emptyRecapSub: 'Simpan invoice dari tab Buat Invoice atau ubah filter bulan/tahun.',
+                statusLabels: { 'BELUM LUNAS': 'BELUM LUNAS', 'DP': 'DP', 'LUNAS': 'LUNAS' }
+            },
+            en: {
+                tagline: 'Bespoke ATS Resume & Cover Letter Studio',
+                tabEditor: 'Create Invoice',
+                tabRecap: 'Archive & History',
+                btnSaveRecap: 'Save to Archive',
+                btnCopyWA: 'Copy WA',
+                btnSavePDF: 'Save PDF',
+                mobileForm: 'Edit Form',
+                mobilePreview: 'Live Preview',
+                secBrand: 'Brand Identity (Locked)',
+                btnRemoveLogo: 'Remove Logo',
+                lblLogo: 'Upload ShaÉlite Logo (PNG/JPG - Optional)',
+                lblBrandName: 'Brand Name',
+                lblTagline: 'Tagline (Auto-switches with language)',
+                lblBrandEmail: 'Email / Storefront',
+                secInvoice: 'Invoice Details',
+                btnClear: 'Clear',
+                lblInvNo: 'Invoice No. (Auto)',
+                lblDate: 'Issue Date',
+                lblStatus: 'Payment Status',
+                lblCurrency: 'Currency',
+                secClient: 'Client Details',
+                lblClientName: 'Client Name',
+                lblClientContact: 'Client WA / Email / IG',
+                lblClientTarget: 'Target Role / Company',
+                secServices: 'Service Items',
+                btnAddRow: 'Add Row',
+                lblPresetBundles: 'Signature Bundles:',
+                lblPresetAlaCarte: 'À La Carte & LinkedIn:',
+                lblPresetAddOns: 'Add-Ons:',
+                lblDiscount: 'Discount (Optional)',
+                secPayment: 'Payment & Terms',
+                lblPayInfo: 'Bank / E-Wallet Info',
+                lblNotes: 'Additional Notes (Optional)',
+                billTo: 'Billed To',
+                issueDate: 'Issue Date',
+                thDesc: 'Service Description',
+                thPrice: 'Price',
+                thAmount: 'Amount',
+                discount: 'Discount',
+                totalTagihan: 'Total Due',
+                payInfoTitle: 'Payment Information',
+                notesTitle: 'Terms & Cancellation',
+                defaultNotes: '• Minimum 50% deposit (up to 100%) is required before work begins.\n• Deposits are non-refundable upon client cancellation.\n• Final unwatermarked files will be delivered after 100% payment.',
+                thankYouNote: 'Thank you for trusting ShaÉlite with your career journey.',
+                footerNote: 'Official electronic invoice generated by ShaÉlite — no physical signature required.',
+                recapKicker: 'Real-Time Ledger & Archive',
+                recapTitle: 'Recap & Monthly/Yearly Archive',
+                recapSub: 'Filter invoices by year (2026–2046 or Others) and month. Safely preserved across HTML updates.',
+                btnExportCSV: 'Export CSV (Filtered)',
+                lblFilterYear: 'Filter Year (2026–2046)',
+                lblFilterMonth: 'Filter Month',
+                lblSearch: 'Search Client / Invoice No.',
+                allYears: 'All Years',
+                otherYear: 'Others (Type Manually)',
+                allMonths: 'All Months',
+                kpiRevLbl: 'Total Revenue (IDR)',
+                kpiCountLbl: 'Total Invoices',
+                kpiCountSub: 'Matching year & month filter',
+                kpiStatusLbl: 'Paid vs Unpaid',
+                thDate: 'Date',
+                thInvNo: 'Invoice No.',
+                thClient: 'Client Name',
+                thRole: 'Target Role',
+                thTotal: 'Total',
+                thStatus: 'Status',
+                thAction: 'Actions',
+                emptyRecapTitle: 'No invoices found in this period',
+                emptyRecapSub: 'Save an invoice from Create Invoice or adjust the filters.',
+                statusLabels: { 'BELUM LUNAS': 'UNPAID', 'DP': 'DEPOSIT', 'LUNAS': 'PAID' }
+            }
+        };
+
+        const appState = {
+            lang: 'id',
+            logoDataUrl: '',
+            items: [{ id: Date.now(), title: '', desc: '', qty: 1, price: '' }],
+            recapList: []
+        };
+
+        // ---------- LocalStorage Helper ----------
+        function loadLocalArchive() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+        function saveLocalArchive(list) {
+            try {
+                localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
+            } catch {}
+        }
+
+        function initArchive() {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-text');
+
+            appState.recapList = loadLocalArchive();
+            updateArchiveMetaAndDropdowns();
+            applyNextInvoiceNumber(false);
+
+            dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+            text.textContent = 'Arsip Aktif (Auto-Save & Backup JSON)';
+        }
+
+        // ---------- Auto-Increment Invoice Number (SE-YYYY-XXX) ----------
+        function computeNextInvoiceNumber() {
+            const year = new Date().getFullYear();
+            const prefix = `SE-${year}-`;
+            let maxSeq = 0;
+
+            appState.recapList.forEach(r => {
+                const no = String(r.invNo || '').trim().toUpperCase();
+                if (no.startsWith(prefix)) {
+                    const num = parseInt(no.slice(prefix.length), 10);
+                    if (!isNaN(num) && num > maxSeq) maxSeq = num;
+                } else {
+                    const match = no.match(/(\d+)$/);
+                    if (match && no.includes(String(year))) {
+                        const num = parseInt(match[1], 10);
+                        if (!isNaN(num) && num > maxSeq) maxSeq = num;
+                    }
+                }
+            });
+
+            return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+        }
+
+        window.applyNextInvoiceNumber = function(notify = false) {
+            const nextNo = computeNextInvoiceNumber();
+            document.getElementById('inv-number').value = nextNo;
+            renderPreview();
+            if (notify) showToast(`Auto No: ${nextNo}`);
+        };
+
+        // ---------- Helpers ----------
+        function formatMoney(num, currencyOverride = null) {
+            const cur = currencyOverride || document.getElementById('currency-select').value;
+            const val = Number(num) || 0;
+            if (cur === 'USD') {
+                return '$ ' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+        }
+
+        function formatDateDisplay(isoStr) {
+            if (!isoStr) return '-';
+            const p = isoStr.split('-');
+            if (p.length !== 3) return isoStr;
+            const m = parseInt(p[1], 10) - 1;
+            return `${parseInt(p[2], 10)} ${MONTHS[appState.lang][m] || p[1]} ${p[0]}`;
+        }
+
+        function sanitizeFileName(str) {
+            return String(str || 'Invoice').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/_+/g, '_');
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        let toastTimer = null;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            if (isError) {
+                box.classList.add('border-rose-500/70');
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-rose-400';
+            } else {
+                box.classList.remove('border-rose-500/70');
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.className = 'w-4 h-4 text-[#DFC276]';
+            }
+            if (window.lucide) lucide.createIcons();
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2800);
+        }
+
+        // ---------- Language Switch ----------
+        window.setLanguage = function(lang) {
+            appState.lang = lang;
+            const t = I18N[lang];
+
+            document.getElementById('lang-btn-id').className = lang === 'id'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition gold-btn'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-[#DFD5BD] hover:text-white';
+            document.getElementById('lang-btn-en').className = lang === 'en'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition gold-btn'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-[#DFD5BD] hover:text-white';
+
+            document.getElementById('brand-tagline').value = t.tagline;
+            document.getElementById('prev-brand-tagline').textContent = t.tagline;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) el.textContent = t[key];
+            });
+
+            document.getElementById('prev-bill-to-lbl').textContent = t.billTo;
+            document.getElementById('prev-issue-date-lbl').textContent = t.issueDate;
+            document.getElementById('prev-th-desc').textContent = t.thDesc;
+            document.getElementById('prev-th-price').textContent = t.thPrice;
+            document.getElementById('prev-th-amount').textContent = t.thAmount;
+            document.getElementById('prev-total-label').textContent = t.totalTagihan;
+            document.getElementById('prev-payment-lbl').textContent = t.payInfoTitle;
+            document.getElementById('prev-notes-lbl').textContent = t.notesTitle;
+            document.getElementById('prev-thankyou-note').textContent = t.thankYouNote;
+            document.getElementById('prev-footer-note').textContent = t.footerNote;
+
+            updateArchiveMetaAndDropdowns();
+            renderItemsEditor();
+            renderPreview();
+            renderRecapTable();
+            showToast(lang === 'id' ? 'Bahasa: Indonesia' : 'Language: English');
+        };
+
+        // ---------- Navigation ----------
+        window.switchMainView = function(view) {
+            const editorView = document.getElementById('view-editor');
+            const recapView = document.getElementById('view-recap');
+            const tabEditor = document.getElementById('nav-tab-editor');
+            const tabRecap = document.getElementById('nav-tab-recap');
+
+            if (view === 'editor') {
+                editorView.classList.remove('hidden');
+                recapView.classList.add('hidden');
+                tabEditor.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm';
+                tabRecap.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
+            } else {
+                editorView.classList.add('hidden');
+                recapView.classList.remove('hidden');
+                tabRecap.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm';
+                tabEditor.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-[#DFD5BD] hover:text-white';
+                updateArchiveMetaAndDropdowns();
+                renderRecapTable();
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.switchMobilePane = function(pane) {
+            const editorPanel = document.getElementById('editor-panel');
+            const previewPanel = document.getElementById('preview-panel');
+            const btnForm = document.getElementById('mobile-btn-form');
+            const btnPrev = document.getElementById('mobile-btn-preview');
+
+            if (pane === 'form') {
+                editorPanel.classList.remove('hidden');
+                previewPanel.classList.add('hidden');
+                previewPanel.classList.remove('flex');
+                btnForm.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#1C1B18] text-[#DFC276] transition';
+                btnPrev.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition';
+            } else {
+                editorPanel.classList.add('hidden');
+                previewPanel.classList.remove('hidden');
+                previewPanel.classList.add('flex');
+                btnPrev.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#1C1B18] text-[#DFC276] transition';
+                btnForm.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition';
+            }
+        };
+
+        // ---------- Logo ----------
+        window.handleLogoUpload = function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                appState.logoDataUrl = e.target.result;
+                const img = document.getElementById('prev-logo');
+                img.src = appState.logoDataUrl;
+                img.classList.remove('hidden');
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+                showToast('Logo dimuat');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.removeLogo = function() {
+            appState.logoDataUrl = '';
+            const img = document.getElementById('prev-logo');
+            img.src = '';
+            img.classList.add('hidden');
+            document.getElementById('input-logo').value = '';
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+        };
+
+        // ---------- Line Items ----------
+        function renderItemsEditor() {
+            const container = document.getElementById('items-editor-container');
+            container.innerHTML = '';
+
+            appState.items.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-xl border border-[#e5dac1] bg-[#FAF8F4] space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <input type="text" value="${escapeHTML(item.title)}" oninput="updateItem(${idx}, 'title', this.value)"
+                            placeholder="${appState.lang === 'id' ? 'Nama layanan...' : 'Service description...'}"
+                            class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        <button type="button" onclick="removeItem(${idx})" title="Hapus Baris"
+                            class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition shrink-0">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <input type="text" value="${escapeHTML(item.desc)}" oninput="updateItem(${idx}, 'desc', this.value)"
+                        placeholder="${appState.lang === 'id' ? 'Catatan / rincian singkat (opsional)' : 'Sub-description / notes (optional)'}"
+                        class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Qty</label>
+                            <input type="number" min="1" value="${item.qty}" oninput="updateItem(${idx}, 'qty', this.value)"
+                                class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">${appState.lang === 'id' ? 'Harga' : 'Price'}</label>
+                            <input type="number" min="0" value="${item.price}" placeholder="0" oninput="updateItem(${idx}, 'price', this.value)"
+                                class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.updateItem = function(idx, field, val) {
+            if (!appState.items[idx]) return;
+            appState.items[idx][field] = (field === 'qty' || field === 'price')
+                ? (val === '' ? '' : Number(val))
+                : val;
+            renderPreview();
+        };
+        window.addLineItem = function() {
+            appState.items.push({ id: Date.now(), title: '', desc: '', qty: 1, price: '' });
+            renderItemsEditor();
+            renderPreview();
+        };
+        window.addPreset = function(title, desc, price) {
+            if (appState.items.length === 1 && !appState.items[0].title && !appState.items[0].price) {
+                appState.items[0] = { id: Date.now(), title, desc, qty: 1, price };
+            } else {
+                appState.items.push({ id: Date.now(), title, desc, qty: 1, price });
+            }
+            renderItemsEditor();
+            renderPreview();
+            showToast(`+ ${title}`);
+        };
+        window.removeItem = function(idx) {
+            if (appState.items.length <= 1) {
+                appState.items[0] = { id: Date.now(), title: '', desc: '', qty: 1, price: '' };
+            } else {
+                appState.items.splice(idx, 1);
+            }
+            renderItemsEditor();
+            renderPreview();
+        };
+
+        window.resetFormBlank = function() {
+            document.getElementById('inv-status').value = 'BELUM LUNAS';
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-contact').value = '';
+            document.getElementById('client-target').value = '';
+            document.getElementById('discount-value').value = '';
+            document.getElementById('inv-notes').value = '';
+            document.getElementById('inv-date').value = new Date().toISOString().split('T')[0];
+            appState.items = [{ id: Date.now(), title: '', desc: '', qty: 1, price: '' }];
+            applyNextInvoiceNumber(false);
+            renderItemsEditor();
+            renderPreview();
+            showToast(appState.lang === 'id' ? 'Form baru siap diisi' : 'Clean form ready');
+        };
+
+        function getTotals() {
+            const subtotal = appState.items.reduce((sum, it) => sum + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+            const discType = document.getElementById('discount-type').value;
+            const discVal = Number(document.getElementById('discount-value').value) || 0;
+            const discountAmount = discType === 'pct'
+                ? subtotal * (Math.min(discVal, 100) / 100)
+                : Math.min(discVal, subtotal);
+            const grandTotal = Math.max(0, subtotal - discountAmount);
+            return { subtotal, discType, discVal, discountAmount, grandTotal };
+        }
+
+        window.renderPreview = function() {
+            const t = I18N[appState.lang];
+
+            const wa = document.getElementById('brand-wa').value.trim();
+            document.getElementById('prev-brand-wa').textContent = wa;
+            document.getElementById('prev-wa-wrap').classList.toggle('hidden', !wa);
+
+            const ig = document.getElementById('brand-ig').value.trim();
+            document.getElementById('prev-brand-ig').textContent = ig;
+            document.getElementById('prev-ig-wrap').classList.toggle('hidden', !ig);
+
+            const em = document.getElementById('brand-email').value.trim();
+            document.getElementById('prev-brand-email').textContent = em;
+            document.getElementById('prev-email-wrap').classList.toggle('hidden', !em);
+
+            document.getElementById('prev-inv-number').textContent = document.getElementById('inv-number').value.trim() || '-';
+            document.getElementById('prev-inv-date').textContent = formatDateDisplay(document.getElementById('inv-date').value);
+
+            const status = document.getElementById('inv-status').value;
+            const badge = document.getElementById('prev-status-badge');
+            badge.textContent = t.statusLabels[status] || status;
+            badge.className = 'inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase border ';
+            if (status === 'LUNAS') badge.className += 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+            else if (status === 'DP') badge.className += 'bg-blue-500/20 text-blue-200 border-blue-400/50';
+            else badge.className += 'bg-[#C9A84C]/15 text-[#DFC276] border-[#C9A84C]/65';
+
+            const clientName = document.getElementById('client-name').value.trim();
+            document.getElementById('prev-client-name').textContent = clientName || '—';
+
+            const clientContact = document.getElementById('client-contact').value.trim();
+            const contactEl = document.getElementById('prev-client-contact');
+            contactEl.textContent = clientContact;
+            contactEl.classList.toggle('hidden', !clientContact);
+
+            const target = document.getElementById('client-target').value.trim();
+            const targetEl = document.getElementById('prev-client-target');
+            targetEl.textContent = target ? `Target: ${target}` : '';
+            targetEl.classList.toggle('hidden', !target);
+
+            document.getElementById('prev-payment-info').textContent = document.getElementById('payment-info').value.trim() || '-';
+            document.getElementById('prev-notes').textContent = document.getElementById('inv-notes').value.trim() || t.defaultNotes;
+
+            const tbody = document.getElementById('prev-items-tbody');
+            tbody.innerHTML = '';
+            appState.items.forEach(item => {
+                const qty = Number(item.qty) || 0;
+                const price = Number(item.price) || 0;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 align-top">
+                        <p class="font-semibold text-[#1C1B18]">${escapeHTML(item.title || '—')}</p>
+                        ${item.desc ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHTML(item.desc)}</p>` : ''}
+                    </td>
+                    <td class="py-3.5 px-3 text-center align-top text-slate-700 font-medium">${qty}</td>
+                    <td class="py-3.5 px-4 text-right align-top text-slate-700 whitespace-nowrap">${formatMoney(price)}</td>
+                    <td class="py-3.5 px-4 text-right align-top font-semibold text-[#1C1B18] whitespace-nowrap">${formatMoney(qty * price)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const totals = getTotals();
+            document.getElementById('prev-subtotal').textContent = formatMoney(totals.subtotal);
+            const discRow = document.getElementById('prev-discount-row');
+            if (totals.discountAmount > 0) {
+                discRow.classList.remove('hidden');
+                document.getElementById('prev-discount-label').textContent = totals.discType === 'pct' ? `${t.discount} (${totals.discVal}%)` : t.discount;
+                document.getElementById('prev-discount-amount').textContent = `- ${formatMoney(totals.discountAmount)}`;
+            } else {
+                discRow.classList.add('hidden');
+            }
+            document.getElementById('prev-grand-total').textContent = formatMoney(totals.grandTotal);
+        };
+
+        // ---------- Capture & Exports (PDF / PNG / JPG) ----------
+        async function captureInvoiceCanvas() {
+            const card = document.getElementById('invoice-capture-card');
+            const panel = document.getElementById('preview-panel');
+            const wasHidden = panel.classList.contains('hidden');
+            if (wasHidden) {
+                panel.classList.remove('hidden');
+                panel.classList.add('flex');
+            }
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            try {
+                return await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+            } finally {
+                if (wasHidden) {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('flex');
+                }
+            }
+        }
+
+        window.exportInvoicePDF = async function() {
+            if (!window.html2canvas || !window.jspdf) return showToast('Library PDF belum siap', true);
+            const btn = document.getElementById('btn-export-pdf');
+            const old = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1B18] border-t-transparent rounded-full animate-spin"></span><span>PDF...</span>`;
+            try {
+                const canvas = await captureInvoiceCanvas();
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const imgH = (canvas.height * pageW) / canvas.width;
+                if (imgH <= pageH) pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, imgH);
+                else pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (pageW - (canvas.width * pageH) / canvas.height) / 2, 0, (canvas.width * pageH) / canvas.height, pageH);
+                pdf.save(`ShaElite_${sanitizeFileName(document.getElementById('inv-number').value)}_${sanitizeFileName(document.getElementById('client-name').value)}.pdf`);
+                showToast('PDF berhasil diunduh!');
+            } catch (e) {
+                console.error(e);
+                showToast('Gagal export PDF', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = old;
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.exportInvoiceImage = async function(format) {
+            if (!window.html2canvas) return showToast('Library gambar belum siap', true);
+            try {
+                showToast(`Mengunduh ${format.toUpperCase()}...`);
+                const canvas = await captureInvoiceCanvas();
+                const link = document.createElement('a');
+                link.download = `ShaElite_${sanitizeFileName(document.getElementById('inv-number').value)}_${sanitizeFileName(document.getElementById('client-name').value)}.${format}`;
+                link.href = canvas.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.95);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast(`${format.toUpperCase()} berhasil diunduh!`);
+            } catch (e) {
+                console.error(e);
+                showToast(`Gagal mengunduh ${format.toUpperCase()}`, true);
+            }
+        };
+
+        // ---------- Copy WhatsApp ----------
+        window.copyWhatsAppMessage = function() {
+            const isEN = appState.lang === 'en';
+            const invNo = document.getElementById('inv-number').value.trim() || '-';
+            const client = document.getElementById('client-name').value.trim() || (isEN ? 'Client' : 'Kak');
+            const status = I18N[appState.lang].statusLabels[document.getElementById('inv-status').value];
+            const payment = document.getElementById('payment-info').value.trim() || '-';
+            const totals = getTotals();
+            const lines = appState.items.filter(it => it.title || it.price).map((it, i) => `${i+1}. ${it.title || '-'} (${it.qty}x) — ${formatMoney((Number(it.qty)||0)*(Number(it.price)||0))}`).join('\n') || '-';
+            const discLine = totals.discountAmount > 0 ? `\n${isEN ? 'Discount' : 'Diskon'}: -${formatMoney(totals.discountAmount)}` : '';
+
+            const text = isEN
+                ? `*INVOICE — ShaÉlite*\nInvoice No.: ${invNo}\nStatus: *${status}*\n\nHi *${client}*,\n${lines}\n---------------------\nSubtotal: ${formatMoney(totals.subtotal)}${discLine}\n*Total Due: ${formatMoney(totals.grandTotal)}*\n\n*Payment Details:*\n${payment}\n\n_Note: Min. 50% deposit (non-refundable upon cancellation). Final files sent after 100% payment._\n\nThank you for choosing ShaÉlite!`
+                : `*INVOICE — ShaÉlite*\nNo. Invoice: ${invNo}\nStatus: *${status}*\n\nHalo Kak *${client}*,\nBerikut rincian tagihan layanan dokumen karier dari ShaÉlite:\n\n${lines}\n---------------------\nSubtotal: ${formatMoney(totals.subtotal)}${discLine}\n*Total Tagihan: ${formatMoney(totals.grandTotal)}*\n\n*Pembayaran:*\n${payment}\n\n_Ketentuan: DP min. 50% (non-refundable jika batal sepihak). File final bersih dikirim setelah pelunasan 100%._\n\nTerima kasih telah mempercayakan dokumen karier Anda bersama ShaÉlite!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(isEN ? 'WhatsApp summary copied!' : 'Teks WhatsApp berhasil disalin!');
+            } catch {
+                showToast('Gagal menyalin', true);
+            }
+            document.body.removeChild(ta);
+        };
+
+        // ---------- Save Invoice to Archive ----------
+        window.saveCurrentToRecap = function() {
+            const invNo = document.getElementById('inv-number').value.trim() || computeNextInvoiceNumber();
+            document.getElementById('inv-number').value = invNo;
+            const totals = getTotals();
+
+            const record = {
+                invNo,
+                date: document.getElementById('inv-date').value || new Date().toISOString().split('T')[0],
+                clientName: document.getElementById('client-name').value.trim() || 'Client',
+                clientContact: document.getElementById('client-contact').value.trim(),
+                clientTarget: document.getElementById('client-target').value.trim(),
+                currency: document.getElementById('currency-select').value,
+                discountType: document.getElementById('discount-type').value,
+                discountValue: Number(document.getElementById('discount-value').value) || 0,
+                total: totals.grandTotal,
+                status: document.getElementById('inv-status').value,
+                items: JSON.parse(JSON.stringify(appState.items)),
+                updatedAt: Date.now()
+            };
+
+            const safeDocId = sanitizeFileName(invNo);
+
+            const idx = appState.recapList.findIndex(r => r.invNo === invNo);
+            if (idx >= 0) appState.recapList[idx] = { docId: safeDocId, ...record };
+            else appState.recapList.unshift({ docId: safeDocId, ...record });
+            saveLocalArchive(appState.recapList);
+            updateArchiveMetaAndDropdowns();
+            renderRecapTable();
+            showToast(`Tersimpan ke Rekap: ${invNo}`);
+        };
+
+        // ---------- Archive Dropdowns (2026–2046 + Others) ----------
+        function updateArchiveMetaAndDropdowns() {
+            const list = appState.recapList;
+            document.getElementById('recap-count-badge').textContent = list.length;
+
+            const t = I18N[appState.lang];
+            const yearSel = document.getElementById('filter-year');
+            const monthSel = document.getElementById('filter-month');
+            const prevYear = yearSel.value || 'ALL';
+            const prevMonth = monthSel.value || 'ALL';
+
+            // Populate 2026 to 2046 (20 years ahead)
+            const yearsList = [];
+            for (let y = 2026; y <= 2046; y++) {
+                yearsList.push(String(y));
+            }
+            // Include any saved invoice year that falls outside 2026-2046 if needed
+            list.forEach(r => {
+                if (r.date && r.date.length >= 4) {
+                    const ry = r.date.slice(0, 4);
+                    if (!yearsList.includes(ry)) yearsList.push(ry);
+                }
+            });
+            yearsList.sort((a, b) => Number(a) - Number(b));
+
+            yearSel.innerHTML =
+                `<option value="ALL">${t.allYears}</option>` +
+                yearsList.map(y => `<option value="${y}">${y}</option>`).join('') +
+                `<option value="OTHERS">${t.otherYear}</option>`;
+
+            if (prevYear === 'OTHERS' || prevYear === 'ALL' || yearsList.includes(prevYear)) {
+                yearSel.value = prevYear;
+            } else {
+                yearSel.value = 'ALL';
+            }
+
+            monthSel.innerHTML = `<option value="ALL">${t.allMonths}</option>` +
+                MONTHS[appState.lang].map((m, i) => `<option value="${String(i + 1).padStart(2, '0')}">${m}</option>`).join('');
+            monthSel.value = prevMonth;
+        }
+
+        window.handleYearFilterChange = function() {
+            const yearVal = document.getElementById('filter-year').value;
+            const customInput = document.getElementById('filter-year-custom');
+            if (yearVal === 'OTHERS') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            }
+            renderRecapTable();
+        };
+
+        function getActiveYearFilter() {
+            const yearVal = document.getElementById('filter-year').value;
+            if (yearVal === 'OTHERS') {
+                return (document.getElementById('filter-year-custom').value || '').trim();
+            }
+            return yearVal;
+        }
+
+        function getFilteredArchive() {
+            const year = getActiveYearFilter();
+            const month = document.getElementById('filter-month').value;
+            const q = (document.getElementById('filter-search').value || '').trim().toLowerCase();
+
+            return appState.recapList.filter(r => {
+                const d = String(r.date || '');
+                if (year && year !== 'ALL' && d.slice(0, 4) !== year) return false;
+                if (month !== 'ALL' && d.slice(5, 7) !== month) return false;
+                if (q) {
+                    const hay = `${r.clientName || ''} ${r.invNo || ''} ${r.clientTarget || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        window.renderRecapTable = function() {
+            const filtered = getFilteredArchive();
+            const tbody = document.getElementById('recap-tbody');
+            const emptyState = document.getElementById('recap-empty');
+            tbody.innerHTML = '';
+
+            let totalRevIDR = 0;
+            let totalPaidIDR = 0;
+            let paidCount = 0;
+            let unpaidCount = 0;
+
+            emptyState.classList.toggle('hidden', filtered.length > 0);
+
+            filtered.forEach(rec => {
+                const cur = rec.currency || 'IDR';
+                if (cur === 'IDR') {
+                    totalRevIDR += Number(rec.total) || 0;
+                    if (rec.status === 'LUNAS') totalPaidIDR += Number(rec.total) || 0;
+                }
+                if (rec.status === 'LUNAS') paidCount++;
+                else unpaidCount++;
+
+                const statusClass = rec.status === 'LUNAS'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                    : rec.status === 'DP'
+                        ? 'bg-blue-50 text-blue-700 border-blue-300'
+                        : 'bg-[#FAF6EB] text-[#8F6B20] border-[#DFC276]';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#FAF8F4] transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-600">${formatDateDisplay(rec.date)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-bold text-[#1C1B18]">${escapeHTML(rec.invNo)}</td>
+                    <td class="py-3 px-4 font-semibold text-[#1C1B18]">${escapeHTML(rec.clientName)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHTML(rec.clientTarget || '-')}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-[#1C1B18]">${formatMoney(rec.total, cur)}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <button type="button" onclick="toggleRecapStatus('${escapeHTML(rec.invNo)}')"
+                            class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusClass} hover:opacity-80 transition">
+                            ${escapeHTML(I18N[appState.lang].statusLabels[rec.status] || rec.status)}
+                        </button>
+                    </td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="loadRecapToEditor('${escapeHTML(rec.invNo)}')" title="Muat ke Editor"
+                                class="p-1.5 rounded-lg text-[#9A7426] hover:bg-[#FAF6EB] transition">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="deleteRecapRow('${escapeHTML(rec.invNo)}')" title="Hapus"
+                                class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const yVal = getActiveYearFilter() || 'ALL';
+            const mVal = document.getElementById('filter-month').value;
+            const mName = mVal === 'ALL' ? '' : MONTHS[appState.lang][parseInt(mVal, 10) - 1] + ' ';
+            document.getElementById('kpi-filter-label').textContent = (yVal === 'ALL' && mVal === 'ALL')
+                ? I18N[appState.lang].allYears
+                : `${mName}${yVal === 'ALL' ? '' : yVal}`.trim();
+
+            document.getElementById('kpi-total-revenue').textContent = 'Rp ' + Math.round(totalRevIDR).toLocaleString('id-ID');
+            document.getElementById('kpi-total-count').textContent = filtered.length;
+            document.getElementById('kpi-paid-vs-unpaid').textContent = `${paidCount} / ${unpaidCount}`;
+            document.getElementById('kpi-paid-amount').textContent = `Lunas: Rp ${Math.round(totalPaidIDR).toLocaleString('id-ID')}`;
+
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.toggleRecapStatus = function(invNo) {
+            const rec = appState.recapList.find(r => r.invNo === invNo);
+            if (!rec) return;
+            const next = rec.status === 'LUNAS' ? 'BELUM LUNAS' : 'LUNAS';
+            rec.status = next;
+            rec.updatedAt = Date.now();
+            saveLocalArchive(appState.recapList);
+            renderRecapTable();
+            showToast(`${invNo} → ${next}`);
+        };
+
+        window.loadRecapToEditor = function(invNo) {
+            const rec = appState.recapList.find(r => r.invNo === invNo);
+            if (!rec) return;
+
+            document.getElementById('inv-number').value = rec.invNo || '';
+            document.getElementById('inv-date').value = rec.date || '';
+            document.getElementById('inv-status').value = rec.status || 'BELUM LUNAS';
+            document.getElementById('currency-select').value = rec.currency || 'IDR';
+            document.getElementById('client-name').value = rec.clientName || '';
+            document.getElementById('client-contact').value = rec.clientContact || '';
+            document.getElementById('client-target').value = rec.clientTarget || '';
+            document.getElementById('discount-type').value = rec.discountType || 'amt';
+            document.getElementById('discount-value').value = rec.discountValue || '';
+
+            appState.items = (Array.isArray(rec.items) && rec.items.length > 0)
+                ? JSON.parse(JSON.stringify(rec.items))
+                : [{ id: Date.now(), title: '', desc: '', qty: 1, price: '' }];
+
+            renderItemsEditor();
+            renderPreview();
+            switchMainView('editor');
+            showToast(`Loaded ${invNo}`);
+        };
+
+        window.deleteRecapRow = function(invNo) {
+            const rec = appState.recapList.find(r => r.invNo === invNo);
+            if (!rec) return;
+
+            appState.recapList = appState.recapList.filter(r => r.invNo !== invNo);
+            saveLocalArchive(appState.recapList);
+            updateArchiveMetaAndDropdowns();
+            renderRecapTable();
+            showToast(`${invNo} dihapus`);
+        };
+
+        // ---------- Export CSV (Filtered) ----------
+        window.exportFilteredCSV = function() {
+            const filtered = getFilteredArchive();
+            if (filtered.length === 0) return showToast('Tidak ada data pada filter ini', true);
+
+            const headers = ['Tanggal', 'No Invoice', 'Nama Klien', 'Kontak', 'Target Posisi', 'Mata Uang', 'Total', 'Status'];
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const rows = filtered.map(r => [r.date, r.invNo, r.clientName, r.clientContact, r.clientTarget, r.currency || 'IDR', r.total, r.status].map(esc).join(','));
+            const blob = new Blob(['\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const y = getActiveYearFilter() || 'ALL';
+            const m = document.getElementById('filter-month').value;
+            a.download = `ShaElite_Arsip_${y}_${m}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV arsip berhasil diunduh!');
+        };
+
+        // ---------- Backup & Restore (.JSON) ----------
+        window.backupArchiveJSON = function() {
+            if (appState.recapList.length === 0) return showToast('Arsip masih kosong', true);
+            const blob = new Blob([JSON.stringify({ app: 'ShaÉlite', version: 1, exportedAt: new Date().toISOString(), invoices: appState.recapList }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ShaElite_Backup_Arsip_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON berhasil diunduh!');
+        };
+
+        window.restoreArchiveJSON = async function(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.invoices) ? parsed.invoices : []);
+                if (incoming.length === 0) return showToast('File JSON tidak valid / kosong', true);
+
+                let mergedCount = 0;
+                for (const item of incoming) {
+                    if (!item.invNo) continue;
+                    const exists = appState.recapList.some(r => r.invNo === item.invNo);
+                    if (!exists) {
+                        const safeDocId = sanitizeFileName(item.invNo);
+                        appState.recapList.push({ docId: safeDocId, ...item });
+                        mergedCount++;
+                    }
+                }
+                appState.recapList.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                saveLocalArchive(appState.recapList);
+                updateArchiveMetaAndDropdowns();
+                renderRecapTable();
+                showToast(`Restore selesai! +${mergedCount} arsip baru digabung.`);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membaca file backup JSON', true);
+            } finally {
+                event.target.value = '';
+            }
+        };
+
+        // ---------- Bootstrap ----------
+        window.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('inv-date').value = new Date().toISOString().split('T')[0];
+            renderItemsEditor();
+            renderPreview();
+            initArchive();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
