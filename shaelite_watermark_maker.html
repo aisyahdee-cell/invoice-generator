@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShaÉlite — Watermark Maker Studio</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- PDF.js & jsPDF for client-side PDF watermarking -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FAF8F4;
+            color: #141414;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+        .gold-bar {
+            background: linear-gradient(90deg, #9A7426 0%, #C9A84C 28%, #DFC276 52%, #B8933A 78%, #8F6B20 100%);
+        }
+        .gold-text {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 45%, #B8933A 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #DFC276 0%, #C9A84C 50%, #B8933A 100%);
+            color: #141414;
+        }
+        .gold-btn:hover {
+            filter: brightness(1.06);
+        }
+        .dropzone-active {
+            border-color: #B8933A !important;
+            background-color: #FAF4E4 !important;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Metallic Gold Bar -->
+    <div class="h-1.5 w-full gold-bar"></div>
+
+    <!-- Header -->
+    <header class="bg-[#141414] border-b border-[#C9A84C]/40 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-[1500px] mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl gold-bar flex items-center justify-center text-[#141414] font-serif-display font-bold text-xl shadow-md shrink-0">
+                    S
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="font-serif-display text-2xl sm:text-3xl font-bold gold-text leading-none">ShaÉlite</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-[#C9A84C]/50 text-[#DFC276] bg-[#C9A84C]/10">
+                            Mix Gold
+                        </span>
+                    </div>
+                    <p class="text-xs text-[#E5DEC9] mt-1 tracking-wide">
+                        Watermark Maker Studio — <span class="text-[#DFC276]">Proteksi File Draft &amp; Belum Lunas</span>
+                    </p>
+                </div>
+            </div>
+            <div class="text-xs text-[#DFD5BD] bg-[#222222] px-3.5 py-2 rounded-xl border border-[#C9A84C]/30">
+                100% Client-Side &bull; File Aman di Browser Anda
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1500px] w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+        <!-- LEFT: Controls -->
+        <section class="lg:col-span-4 space-y-5">
+
+            <!-- 1. Upload File -->
+            <div class="bg-white rounded-2xl p-5 border border-[#E5DAC1] shadow-sm space-y-3">
+                <h2 class="text-sm font-bold text-[#141414] flex items-center gap-2">
+                    <i data-lucide="file-up" class="w-4 h-4 text-[#B8933A]"></i>
+                    1. Upload Draft CV / Cover Letter
+                </h2>
+                <div id="wm-dropzone" onclick="document.getElementById('wm-file-input').click()"
+                    class="border-2 border-dashed border-[#C9A84C]/65 bg-[#FAF8F4]/70 hover:bg-[#FAF4E4] rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center gap-2">
+                    <div class="w-11 h-11 rounded-xl bg-white border border-[#DFC276] flex items-center justify-center text-[#B8933A] shadow-sm">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-xs sm:text-sm font-bold text-[#141414]">Tarik &amp; lepas file di sini</p>
+                    <p class="text-[11px] text-slate-500">Mendukung <strong>.PDF</strong>, <strong>.PNG</strong>, <strong>.JPG</strong>, <strong>.WEBP</strong></p>
+                    <input type="file" id="wm-file-input" accept=".pdf,image/png,image/jpeg,image/webp" class="hidden">
+                </div>
+                <div id="wm-file-badge" class="hidden bg-[#FAF6EB] border border-[#DFC276] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span id="wm-file-name" class="font-bold text-[#141414] truncate">file.pdf</span>
+                    <button type="button" onclick="resetFile()" class="text-rose-600 font-semibold hover:underline shrink-0">Hapus</button>
+                </div>
+            </div>
+
+            <!-- 2. Preset & Custom Text -->
+            <div class="bg-white rounded-2xl p-5 border border-[#E5DAC1] shadow-sm space-y-4">
+                <h2 class="text-sm font-bold text-[#141414] flex items-center gap-2">
+                    <i data-lucide="stamp" class="w-4 h-4 text-[#B8933A]"></i>
+                    2. Pengaturan Teks Watermark
+                </h2>
+
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#9A7426] mb-1.5">Preset Cepat:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setPresetText('BELUM LUNAS • SHAÉLITE')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#141414] text-[#DFC276] border border-[#C9A84C]/50 hover:bg-[#2a2823] transition">BELUM LUNAS</button>
+                        <button type="button" onclick="setPresetText('DRAFT • SHAÉLITE')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAF6EB] text-[#8F6B20] border border-[#DFC276] hover:bg-[#f2e8cf] transition">DRAFT</button>
+                        <button type="button" onclick="setPresetText('PREVIEW ONLY — UNPAID')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-[#E0D6BE] hover:bg-[#FAF6EB] transition">UNPAID (EN)</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Teks Watermark (Custom)</label>
+                    <input type="text" id="wm-text" value="BELUM LUNAS • SHAÉLITE" oninput="renderWatermark()"
+                        class="w-full rounded-xl border border-[#E0D6BE] px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/40">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Warna</label>
+                        <select id="wm-color" onchange="renderWatermark()" class="w-full rounded-xl border border-[#E0D6BE] px-2.5 py-2 text-xs font-semibold">
+                            <option value="gold">Emas (Mix Gold)</option>
+                            <option value="dark">Hitam Elegan</option>
+                            <option value="red">Merah Halus (Warning)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mode Tata Letak</label>
+                        <select id="wm-mode" onchange="renderWatermark()" class="w-full rounded-xl border border-[#E0D6BE] px-2.5 py-2 text-xs font-semibold">
+                            <option value="tiled">Diagonal Grid (Penuh)</option>
+                            <option value="center">Tengah Besar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    <div>
+                        <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                            <span>Transparansi (Opacity)</span>
+                            <span id="lbl-opacity">22%</span>
+                        </div>
+                        <input type="range" id="wm-opacity" min="8" max="65" value="22" oninput="renderWatermark()" class="w-full accent-[#B8933A]">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                            <span>Ukuran Teks</span>
+                            <span id="lbl-size">36 px</span>
+                        </div>
+                        <input type="range" id="wm-size" min="18" max="80" value="36" oninput="renderWatermark()" class="w-full accent-[#B8933A]">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                            <span>Kemiringan (Angle)</span>
+                            <span id="lbl-angle">-32°</span>
+                        </div>
+                        <input type="range" id="wm-angle" min="-60" max="60" value="-32" oninput="renderWatermark()" class="w-full accent-[#B8933A]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Download Actions -->
+            <div class="bg-white rounded-2xl p-5 border border-[#E5DAC1] shadow-sm space-y-2.5">
+                <h2 class="text-sm font-bold text-[#141414] flex items-center gap-2 mb-1">
+                    <i data-lucide="download" class="w-4 h-4 text-[#B8933A]"></i>
+                    3. Unduh File Ber-Watermark
+                </h2>
+                <button type="button" id="btn-dl-pdf" onclick="downloadWatermarkedPDF()"
+                    class="w-full py-3 rounded-xl text-xs sm:text-sm font-bold gold-btn shadow-md transition active:scale-[0.98] inline-flex items-center justify-center gap-2">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    <span>Download PDF (Semua Halaman)</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="downloadImage('png')"
+                        class="py-2.5 rounded-xl text-xs font-semibold bg-[#141414] text-[#DFC276] hover:bg-[#2a2823] transition">
+                        Save PNG
+                    </button>
+                    <button type="button" onclick="downloadImage('jpeg')"
+                        class="py-2.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-[#E0D6BE] hover:bg-[#FAF6EB] transition">
+                        Save JPG
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: Live Preview Canvas -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+            <div class="bg-white rounded-2xl border border-[#E5DAC1] shadow-sm p-4 sm:p-6 flex flex-col items-center justify-center min-h-[580px] relative">
+                <div id="wm-empty" class="text-center py-12 px-4">
+                    <div class="w-16 h-16 rounded-2xl bg-[#FAF8F4] border border-[#DFC276] flex items-center justify-center text-[#B8933A] mx-auto mb-4">
+                        <i data-lucide="image" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="font-serif-display text-xl font-bold text-[#141414]">Preview Draft Ber-Watermark</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1.5">
+                        Upload file <strong>PDF</strong> atau <strong>gambar (PNG/JPG)</strong> di panel kiri untuk langsung melihat hasil watermark sebelum dikirim ke klien.
+                    </p>
+                </div>
+
+                <div id="wm-preview-wrap" class="hidden w-full flex flex-col items-center gap-3">
+                    <div id="pdf-nav" class="hidden flex items-center gap-3 bg-[#FAF8F4] px-3.5 py-1.5 rounded-full border border-[#E5DAC1] text-xs font-semibold">
+                        <button type="button" onclick="changePage(-1)" class="px-2 py-0.5 rounded-lg hover:bg-[#EFE7D4]">←</button>
+                        <span id="pdf-page-indicator">Hal 1 / 1</span>
+                        <button type="button" onclick="changePage(1)" class="px-2 py-0.5 rounded-lg hover:bg-[#EFE7D4]">→</button>
+                    </div>
+                    <canvas id="wm-canvas" class="max-w-full h-auto rounded-xl border border-[#E5DAC1] shadow-lg bg-white"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#141414] text-[#FAF8F4] border border-[#C9A84C]/60 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[#DFC276]"></i>
+            <span id="toast-text">Siap!</span>
+        </div>
+    </div>
+
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        let currentMode = null; // 'image' | 'pdf'
+        let currentImage = null;
+        let pdfDoc = null;
+        let currentPage = 1;
+        let currentFileName = 'ShaElite_Draft';
+        let baseCanvas = document.createElement('canvas');
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2600);
+        }
+
+        function setPresetText(text) {
+            document.getElementById('wm-text').value = text;
+            renderWatermark();
+        }
+
+        async function handleFile(file) {
+            if (!file) return;
+            currentFileName = file.name.replace(/\.[^.]+$/, '');
+            document.getElementById('wm-file-name').textContent = file.name;
+            document.getElementById('wm-file-badge').classList.remove('hidden');
+
+            try {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    currentMode = 'pdf';
+                    const buf = await file.arrayBuffer();
+                    pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+                    currentPage = 1;
+                    document.getElementById('pdf-nav').classList.toggle('hidden', pdfDoc.numPages <= 1);
+                    await renderPDFPageToBase(currentPage);
+                } else {
+                    currentMode = 'image';
+                    pdfDoc = null;
+                    document.getElementById('pdf-nav').classList.add('hidden');
+                    const url = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = () => {
+                        currentImage = img;
+                        baseCanvas.width = img.naturalWidth;
+                        baseCanvas.height = img.naturalHeight;
+                        baseCanvas.getContext('2d').drawImage(img, 0, 0);
+                        document.getElementById('wm-empty').classList.add('hidden');
+                        document.getElementById('wm-preview-wrap').classList.remove('hidden');
+                        renderWatermark();
+                        URL.revokeObjectURL(url);
+                    };
+                    img.src = url;
+                }
+                showToast(`File dimuat: ${file.name}`);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membaca file. Pastikan file valid.');
+            }
+        }
+
+        async function renderPDFPageToBase(pageNum) {
+            const page = await pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 1.8 });
+            baseCanvas.width = viewport.width;
+            baseCanvas.height = viewport.height;
+            const ctx = baseCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, baseCanvas.width, baseCanvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            document.getElementById('pdf-page-indicator').textContent = `Hal ${pageNum} / ${pdfDoc.numPages}`;
+            document.getElementById('wm-empty').classList.add('hidden');
+            document.getElementById('wm-preview-wrap').classList.remove('hidden');
+            renderWatermark();
+        }
+
+        async function changePage(delta) {
+            if (!pdfDoc) return;
+            const next = currentPage + delta;
+            if (next < 1 || next > pdfDoc.numPages) return;
+            currentPage = next;
+            await renderPDFPageToBase(currentPage);
+        }
+
+        function drawWatermarkOnCanvas(targetCanvas, sourceCanvas) {
+            targetCanvas.width = sourceCanvas.width;
+            targetCanvas.height = sourceCanvas.height;
+            const ctx = targetCanvas.getContext('2d');
+            ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+            ctx.drawImage(sourceCanvas, 0, 0);
+
+            const text = document.getElementById('wm-text').value.trim() || 'DRAFT • SHAÉLITE';
+            const opacity = Number(document.getElementById('wm-opacity').value) / 100;
+            const baseSize = Number(document.getElementById('wm-size').value);
+            const angle = (Number(document.getElementById('wm-angle').value) * Math.PI) / 180;
+            const mode = document.getElementById('wm-mode').value;
+            const colorKey = document.getElementById('wm-color').value;
+
+            const colors = {
+                gold: `rgba(184, 147, 58, ${opacity})`,
+                dark: `rgba(20, 20, 20, ${opacity})`,
+                red: `rgba(185, 28, 28, ${opacity})`
+            };
+
+            const scaleFactor = Math.max(0.8, targetCanvas.width / 900);
+            const fontSize = Math.round(baseSize * scaleFactor);
+
+            ctx.save();
+            ctx.fillStyle = colors[colorKey] || colors.gold;
+            ctx.font = `700 ${fontSize}px "Playfair Display", Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            if (mode === 'center') {
+                ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
+                ctx.rotate(angle);
+                ctx.fillText(text, 0, 0);
+            } else {
+                const diag = Math.hypot(targetCanvas.width, targetCanvas.height);
+                ctx.translate(targetCanvas.width / 2, targetCanvas.height / 2);
+                ctx.rotate(angle);
+                const stepX = Math.max(fontSize * 7.5, ctx.measureText(text).width + fontSize * 2.5);
+                const stepY = fontSize * 4.2;
+                for (let y = -diag; y <= diag; y += stepY) {
+                    for (let x = -diag; x <= diag; x += stepX) {
+                        ctx.fillText(text, x, y);
+                    }
+                }
+            }
+            ctx.restore();
+        }
+
+        function renderWatermark() {
+            document.getElementById('lbl-opacity').textContent = document.getElementById('wm-opacity').value + '%';
+            document.getElementById('lbl-size').textContent = document.getElementById('wm-size').value + ' px';
+            document.getElementById('lbl-angle').textContent = document.getElementById('wm-angle').value + '°';
+            if (!currentMode) return;
+            drawWatermarkOnCanvas(document.getElementById('wm-canvas'), baseCanvas);
+        }
+
+        function resetFile() {
+            currentMode = null;
+            currentImage = null;
+            pdfDoc = null;
+            document.getElementById('wm-file-input').value = '';
+            document.getElementById('wm-file-badge').classList.add('hidden');
+            document.getElementById('wm-empty').classList.remove('hidden');
+            document.getElementById('wm-preview-wrap').classList.add('hidden');
+            showToast('File dihapus');
+        }
+
+        function downloadImage(format) {
+            if (!currentMode) return showToast('Upload file terlebih dahulu!');
+            const canvas = document.getElementById('wm-canvas');
+            const link = document.createElement('a');
+            link.download = `${currentFileName}_WATERMARK.${format}`;
+            link.href = canvas.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', 0.94);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Berhasil diunduh (${format.toUpperCase()})!`);
+        }
+
+        async function downloadWatermarkedPDF() {
+            if (!currentMode || !window.jspdf) return showToast('Upload file terlebih dahulu!');
+            const btn = document.getElementById('btn-dl-pdf');
+            const old = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-[#141414] border-t-transparent rounded-full animate-spin"></span><span>Memproses PDF...</span>`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+
+                if (currentMode === 'pdf' && pdfDoc) {
+                    const tempBase = document.createElement('canvas');
+                    const tempOut = document.createElement('canvas');
+                    for (let i = 1; i <= pdfDoc.numPages; i++) {
+                        if (i > 1) pdf.addPage();
+                        const page = await pdfDoc.getPage(i);
+                        const viewport = page.getViewport({ scale: 1.8 });
+                        tempBase.width = viewport.width;
+                        tempBase.height = viewport.height;
+                        const ctx = tempBase.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, tempBase.width, tempBase.height);
+                        await page.render({ canvasContext: ctx, viewport }).promise;
+                        drawWatermarkOnCanvas(tempOut, tempBase);
+                        const imgH = (tempOut.height * pageW) / tempOut.width;
+                        pdf.addImage(tempOut.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, Math.min(imgH, pageH));
+                    }
+                } else {
+                    const canvas = document.getElementById('wm-canvas');
+                    const imgH = (canvas.height * pageW) / canvas.width;
+                    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, Math.min(imgH, pageH));
+                }
+
+                pdf.save(`${currentFileName}_WATERMARK.pdf`);
+                showToast('PDF ber-watermark berhasil diunduh!');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengekspor PDF');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = old;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        window.onload = function() {
+            const zone = document.getElementById('wm-dropzone');
+            const input = document.getElementById('wm-file-input');
+            input.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+            });
+            ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, (e) => {
+                e.preventDefault(); e.stopPropagation(); zone.classList.add('dropzone-active');
+            }));
+            ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, (e) => {
+                e.preventDefault(); e.stopPropagation(); zone.classList.remove('dropzone-active');
+            }));
+            zone.addEventListener('drop', (e) => {
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+            });
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
