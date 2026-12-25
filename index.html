@@ -1,0 +1,1533 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerCraft Studio — Invoice Generator (Mix Gold Edition)</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Playfair Display (Serif) & Inter (Sans-serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- html2canvas & jsPDF for real PDF, PNG, and JPG exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* Core Typography */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3efe6;
+            color: #1c1917;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Metallic Gold Gradients */
+        .gold-bar {
+            background: linear-gradient(90deg, #9a7426 0%, #c9a84c 28%, #e4ca82 52%, #b8933a 78%, #8f6b20 100%);
+        }
+        .gold-text {
+            background: linear-gradient(135deg, #c9a84c 0%, #ebd38c 45%, #a17c2a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #d6b65e 0%, #c9a84c 50%, #a9832c 100%);
+            color: #141414;
+        }
+        .gold-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        /* Custom Scrollbars */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f5f1e8;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d4c49a;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #b8933a;
+        }
+
+        /* A4 Invoice Card Container */
+        .invoice-paper {
+            background: #ffffff;
+            width: 100%;
+            max-width: 794px;
+            min-height: 1060px;
+            margin: 0 auto;
+            border: 1px solid rgba(201, 168, 76, 0.35);
+            box-shadow: 0 24px 48px -12px rgba(20, 20, 20, 0.16), 0 0 0 1px rgba(201, 168, 76, 0.12);
+        }
+
+        /* Clean Print Mode */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0mm;
+            }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #view-editor {
+                display: block !important;
+                min-height: auto !important;
+            }
+            #preview-panel {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .invoice-paper {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- TOP NAVIGATION BAR (Hidden on Print)                       -->
+    <!-- ========================================================= -->
+    <header class="no-print sticky top-0 z-40 bg-[#141414]/95 backdrop-blur-md border-b border-[#c9a84c]/35 px-4 lg:px-6 py-3 shadow-lg">
+        <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl gold-bar flex items-center justify-center text-[#141414] shadow-sm shrink-0">
+                    <i data-lucide="crown" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-serif-display text-base sm:text-lg font-bold tracking-wide text-[#faf8f4] leading-none">
+                            Invoice Generator
+                        </h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border border-[#c9a84c]/50 text-[#e4ca82] bg-[#c9a84c]/10">
+                            Mix Gold Edition
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-[#c9a84c]/85 mt-0.5">Jasa CV ATS, Cover Letter &amp; Optimasi Berkas</p>
+                </div>
+            </div>
+
+            <!-- Main View Switcher (Editor vs Rekap Sheets) -->
+            <div class="flex items-center bg-[#232323] p-1 rounded-xl border border-[#c9a84c]/30">
+                <button type="button" onclick="switchMainView('editor')" id="nav-tab-editor"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm">
+                    <i data-lucide="file-pen-line" class="w-3.5 h-3.5"></i>
+                    <span>Editor Invoice</span>
+                </button>
+                <button type="button" onclick="switchMainView('recap')" id="nav-tab-recap"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#dfd5bd] hover:text-white">
+                    <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                    <span>Rekap Invoice</span>
+                    <span id="recap-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-[#c9a84c]/20 text-[#e4ca82]">0</span>
+                </button>
+            </div>
+
+            <!-- Quick Export Action Buttons -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="saveCurrentToRecap()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#232323] text-[#e4ca82] border border-[#c9a84c]/45 hover:bg-[#2d2d2d] transition active:scale-95">
+                    <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Simpan ke Rekap</span>
+                </button>
+                <button type="button" onclick="copyWhatsAppMessage()" id="btn-copy-wa"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#183028] text-[#86efac] border border-emerald-500/35 hover:bg-[#1f3d33] transition active:scale-95">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Copy WA</span>
+                </button>
+                <button type="button" onclick="exportInvoiceImage('png')" id="btn-export-png"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#232323] text-[#faf8f4] border border-white/15 hover:bg-[#2f2f2f] transition active:scale-95">
+                    <i data-lucide="image" class="w-3.5 h-3.5 text-[#c9a84c]"></i>
+                    <span>PNG</span>
+                </button>
+                <button type="button" onclick="exportInvoiceImage('jpg')" id="btn-export-jpg"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#232323] text-[#faf8f4] border border-white/15 hover:bg-[#2f2f2f] transition active:scale-95">
+                    <i data-lucide="file-image" class="w-3.5 h-3.5 text-[#c9a84c]"></i>
+                    <span>JPG</span>
+                </button>
+                <button type="button" onclick="exportInvoicePDF()" id="btn-export-pdf"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold gold-btn shadow-sm transition active:scale-95">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Save PDF</span>
+                </button>
+                <button type="button" onclick="printInvoice()" title="Print A4"
+                    class="inline-flex items-center justify-center p-2 rounded-xl text-xs font-semibold bg-[#232323] text-[#e4ca82] border border-[#c9a84c]/30 hover:bg-[#2f2f2f] transition active:scale-95">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: EDITOR & LIVE A4 PREVIEW                          -->
+    <!-- ========================================================= -->
+    <div id="view-editor" class="flex-1 max-w-[1640px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- Mobile Sub-Tab Switcher (Form vs Preview) -->
+        <div class="no-print lg:hidden col-span-1 bg-[#faf8f4] border-b border-[#e5dac1] px-4 py-2.5 flex gap-2 sticky top-[64px] z-30">
+            <button type="button" onclick="switchMobilePane('form')" id="mobile-btn-form"
+                class="flex-1 py-2 rounded-xl text-xs font-bold bg-[#141414] text-[#e4ca82] transition">
+                Edit Form
+            </button>
+            <button type="button" onclick="switchMobilePane('preview')" id="mobile-btn-preview"
+                class="flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition">
+                Live Preview
+            </button>
+        </div>
+
+        <!-- LEFT PANEL: Editor Controls -->
+        <aside id="editor-panel" class="no-print lg:col-span-5 xl:col-span-4 bg-[#faf8f4] border-r border-[#e5dac1] p-4 sm:p-5 space-y-5 lg:h-[calc(100vh-66px)] lg:overflow-y-auto custom-scroll">
+
+            <!-- Theme Preset Switcher -->
+            <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#6e5a2f] flex items-center gap-1.5">
+                        <i data-lucide="palette" class="w-3.5 h-3.5 text-[#b8933a]"></i>
+                        Tema Mewah
+                    </span>
+                    <span id="active-theme-label" class="text-[11px] font-semibold text-[#9a7426]">Obsidian &amp; Gold</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="applyTheme('obsidian')" data-theme="obsidian"
+                        class="theme-btn flex items-center gap-2 p-2.5 rounded-xl border-2 border-[#c9a84c] bg-white text-xs font-semibold text-slate-800 hover:bg-[#faf8f4] transition">
+                        <span class="w-4 h-4 rounded-full bg-[#141414] ring-2 ring-[#c9a84c] shrink-0"></span>
+                        <span class="truncate">Obsidian &amp; Gold</span>
+                    </button>
+                    <button type="button" onclick="applyTheme('emerald')" data-theme="emerald"
+                        class="theme-btn flex items-center gap-2 p-2.5 rounded-xl border border-[#e5dac1] bg-white text-xs font-semibold text-slate-800 hover:bg-[#faf8f4] transition">
+                        <span class="w-4 h-4 rounded-full bg-[#0F2D25] ring-2 ring-[#c9a84c] shrink-0"></span>
+                        <span class="truncate">Emerald &amp; Gold</span>
+                    </button>
+                    <button type="button" onclick="applyTheme('midnight')" data-theme="midnight"
+                        class="theme-btn flex items-center gap-2 p-2.5 rounded-xl border border-[#e5dac1] bg-white text-xs font-semibold text-slate-800 hover:bg-[#faf8f4] transition">
+                        <span class="w-4 h-4 rounded-full bg-[#101B2E] ring-2 ring-[#c9a84c] shrink-0"></span>
+                        <span class="truncate">Midnight Navy</span>
+                    </button>
+                    <button type="button" onclick="applyTheme('ivory')" data-theme="ivory"
+                        class="theme-btn flex items-center gap-2 p-2.5 rounded-xl border border-[#e5dac1] bg-white text-xs font-semibold text-slate-800 hover:bg-[#faf8f4] transition">
+                        <span class="w-4 h-4 rounded-full bg-[#FAF8F4] ring-2 ring-[#B8933A] shrink-0"></span>
+                        <span class="truncate">Ivory Champagne</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Section 1: Brand Identity -->
+            <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="store" class="w-4 h-4 text-[#b8933a]"></i>
+                        Identitas Brand
+                    </h2>
+                    <button type="button" onclick="removeLogo()" id="btn-remove-logo" class="hidden text-xs font-semibold text-rose-600 hover:underline">
+                        Hapus Logo
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Upload Logo Brand (PNG/JPG)</label>
+                    <input type="file" id="input-logo" accept="image/*" onchange="handleLogoUpload(event)"
+                        class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#faf6eb] file:text-[#7a5c1e] hover:file:bg-[#f2e8cf] cursor-pointer border border-[#e5dac1] rounded-xl p-1">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Nama Brand / Studio</label>
+                        <input type="text" id="brand-name" value="CareerCraft Studio" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Tagline</label>
+                        <input type="text" id="brand-tagline" value="Jasa CV ATS, Cover Letter & Optimasi Berkas Karier" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">WhatsApp</label>
+                        <input type="text" id="brand-wa" value="0812-3456-7890" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Instagram</label>
+                        <input type="text" id="brand-ig" value="@careercraft.id" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Email / Shopee Bisnis</label>
+                        <input type="text" id="brand-email" value="careercraft.studio@gmail.com | shopee.co.id/careercraft" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Invoice & Client Info -->
+            <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="user-round" class="w-4 h-4 text-[#b8933a]"></i>
+                        Detail Invoice &amp; Klien
+                    </h2>
+                    <button type="button" onclick="generateInvoiceNo()" class="text-xs font-semibold text-[#9a7426] hover:underline flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Auto No
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Nomor Invoice</label>
+                        <input type="text" id="inv-number" value="INV-CCS-2026-001" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+                        <select id="inv-status" onchange="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                            <option value="BELUM LUNAS">BELUM LUNAS</option>
+                            <option value="DP">DP</option>
+                            <option value="LUNAS">LUNAS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal</label>
+                        <input type="date" id="inv-date" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Jatuh Tempo</label>
+                        <input type="date" id="inv-due" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Nama Klien</label>
+                        <input type="text" id="client-name" value="Lindy Wahyu Dwi Chantika" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">WA / Email / IG Klien</label>
+                        <input type="text" id="client-contact" value="0819-4412-0673 | Ldychantika223@gmail.com" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Target Posisi / Instansi</label>
+                        <input type="text" id="client-target" value="Tenaga Teknis Kefarmasian (TTK) — RS Dharma Bhakti Utama Surabaya" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Services / Line Items -->
+            <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-[#b8933a]"></i>
+                        Rincian Layanan
+                    </h2>
+                    <button type="button" onclick="addLineItem()"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#141414] text-[#e4ca82] border border-[#c9a84c]/40 hover:bg-[#262626] transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Baris
+                    </button>
+                </div>
+
+                <!-- Quick Presets -->
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Preset Cepat Layanan:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="addPreset('Paket Lengkap (CV ATS + Cover Letter + Body Email)', 'Audit kata kunci ATS, formula 4 paragraf custom, & pengantar email HRD', 85000)"
+                            class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf6eb] text-[#7a5c1e] border border-[#dfc276] hover:bg-[#f2e8cf] transition">+ Paket Lengkap (85rb)</button>
+                        <button type="button" onclick="addPreset('CV ATS-Friendly (1 Halaman)', 'Rewriting, optimasi keyword ATS & layout profesional', 35000)"
+                            class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf6eb] text-[#7a5c1e] border border-[#dfc276] hover:bg-[#f2e8cf] transition">+ CV ATS (35rb)</button>
+                        <button type="button" onclick="addPreset('Cover Letter Custom', 'Surat lamaran formal 4 paragraf, natural & anti-template', 25000)"
+                            class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf6eb] text-[#7a5c1e] border border-[#dfc276] hover:bg-[#f2e8cf] transition">+ Cover Letter (25rb)</button>
+                        <button type="button" onclick="addPreset('Rapikan PDF & Resize Pas Foto 4x6', 'Gabung 1 PDF rapi, rename file & resize 3,8x5,6 cm', 15000)"
+                            class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf6eb] text-[#7a5c1e] border border-[#dfc276] hover:bg-[#f2e8cf] transition">+ PDF &amp; Foto (15rb)</button>
+                        <button type="button" onclick="addPreset('Revisi Cepat / Express', 'Pengerjaan prioritas selesai di hari yang sama', 15000)"
+                            class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#faf6eb] text-[#7a5c1e] border border-[#dfc276] hover:bg-[#f2e8cf] transition">+ Revisi Cepat (15rb)</button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Line Items Container -->
+                <div id="items-editor-container" class="space-y-2.5 pt-1"></div>
+
+                <!-- Discount & DP -->
+                <div class="pt-3 border-t border-[#efe7d3] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Diskon / Harga Teman</label>
+                        <div class="flex rounded-xl overflow-hidden border border-[#e0d6be] focus-within:ring-2 focus-within:ring-[#c9a84c]/40 focus-within:border-[#b8933a]">
+                            <select id="discount-type" onchange="renderPreview()" class="bg-[#faf8f4] px-2.5 py-2 text-xs font-bold text-[#6e5a2f] border-r border-[#e0d6be] focus:outline-none">
+                                <option value="rp">Rp</option>
+                                <option value="pct">%</option>
+                            </select>
+                            <input type="number" id="discount-value" min="0" value="35000" oninput="renderPreview()"
+                                class="w-full px-3 py-2 text-sm focus:outline-none" placeholder="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">DP / Sudah Dibayar (Rp)</label>
+                        <input type="number" id="dp-value" min="0" value="0" oninput="renderPreview()"
+                            class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]" placeholder="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Payment & Notes -->
+            <div class="bg-white rounded-2xl p-4 border border-[#e5dac1] shadow-sm space-y-3">
+                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-4 h-4 text-[#b8933a]"></i>
+                    Pembayaran &amp; Catatan
+                </h2>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Rekening / E-Wallet</label>
+                    <textarea id="payment-info" rows="3" oninput="renderPreview()"
+                        class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">BCA: 123-456-7890 a.n. Nama Anda
+DANA / GoPay / ShopeePay: 0812-3456-7890
+Tersedia pembayaran via QRIS / Shopee Bisnis.</textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Catatan Kaki</label>
+                    <textarea id="inv-notes" rows="2" oninput="renderPreview()"
+                        class="w-full rounded-xl border border-[#e0d6be] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40 focus:border-[#b8933a]">Terima kasih telah mempercayakan dokumen karier Anda bersama kami. Sudah termasuk revisi minor 2x. Mohon kirimkan bukti transfer setelah melakukan pembayaran.</textarea>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- RIGHT PANEL: Live A4 Invoice Preview -->
+        <section id="preview-panel" class="hidden lg:flex lg:col-span-7 xl:col-span-8 bg-[#e6dfd1] p-4 sm:p-6 lg:p-8 flex-col items-center lg:h-[calc(100vh-66px)] lg:overflow-y-auto custom-scroll">
+
+            <!-- Captured Invoice Card -->
+            <div id="invoice-capture-card" class="invoice-paper rounded-2xl overflow-hidden flex flex-col justify-between">
+                <div>
+                    <!-- Top Metallic Gold Bar -->
+                    <div class="h-2.5 w-full gold-bar"></div>
+
+                    <!-- Luxury Header Surface -->
+                    <div id="prev-header-bg" class="px-8 sm:px-10 pt-8 pb-7 transition-colors duration-300" style="background-color: #141414;">
+                        <div class="flex flex-col sm:flex-row justify-between items-start gap-6">
+                            <div class="flex items-start gap-4">
+                                <img id="prev-logo" src="" alt="Logo Brand" class="hidden w-16 h-16 object-contain rounded-xl border border-[#c9a84c]/60 p-1 bg-white shrink-0">
+                                <div>
+                                    <h2 id="prev-brand-name" class="font-serif-display text-2xl sm:text-3xl font-bold tracking-wide" style="color: #faf8f4;">
+                                        CareerCraft Studio
+                                    </h2>
+                                    <p id="prev-brand-tagline" class="text-xs sm:text-sm mt-1 max-w-sm" style="color: #e4ca82;">
+                                        Jasa CV ATS, Cover Letter &amp; Optimasi Berkas Karier
+                                    </p>
+                                    <div id="prev-brand-contacts" class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs" style="color: #e5dec9;">
+                                        <span id="prev-wa-wrap" class="inline-flex items-center gap-1.5">
+                                            <i data-lucide="phone" class="w-3.5 h-3.5 text-[#c9a84c]"></i>
+                                            <span id="prev-brand-wa">0812-3456-7890</span>
+                                        </span>
+                                        <span id="prev-ig-wrap" class="inline-flex items-center gap-1.5">
+                                            <i data-lucide="instagram" class="w-3.5 h-3.5 text-[#c9a84c]"></i>
+                                            <span id="prev-brand-ig">@careercraft.id</span>
+                                        </span>
+                                        <span id="prev-email-wrap" class="inline-flex items-center gap-1.5">
+                                            <i data-lucide="mail" class="w-3.5 h-3.5 text-[#c9a84c]"></i>
+                                            <span id="prev-brand-email">careercraft.studio@gmail.com</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sm:text-right flex flex-col sm:items-end shrink-0">
+                                <span class="font-serif-display text-3xl sm:text-4xl font-bold tracking-[0.16em] uppercase gold-text">INVOICE</span>
+                                <p id="prev-inv-number" class="text-xs sm:text-sm font-semibold tracking-wider mt-1.5" style="color: #e5dec9;">
+                                    INV-CCS-2026-001
+                                </p>
+                                <div class="mt-3">
+                                    <span id="prev-status-badge" class="inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase border">
+                                        BELUM LUNAS
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gold Divider Line -->
+                    <div class="h-[2px] w-full gold-bar opacity-90"></div>
+
+                    <!-- Body Content -->
+                    <div class="p-8 sm:p-10 space-y-8">
+                        <!-- Client & Date Metadata -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-6">
+                            <div class="sm:col-span-7 space-y-1">
+                                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7426]">Ditagihkan Kepada</p>
+                                <h3 id="prev-client-name" class="font-serif-display text-xl font-bold text-[#141414]">
+                                    Lindy Wahyu Dwi Chantika
+                                </h3>
+                                <p id="prev-client-contact" class="text-xs text-slate-600">
+                                    0819-4412-0673 | Ldychantika223@gmail.com
+                                </p>
+                                <p id="prev-client-target" class="text-xs font-medium text-[#5c4820] mt-2 inline-block px-3 py-1.5 rounded-lg bg-[#faf8f4] border border-[#e5dac1]">
+                                    Target: Tenaga Teknis Kefarmasian (TTK) — RS Dharma Bhakti Utama Surabaya
+                                </p>
+                            </div>
+                            <div class="sm:col-span-5 sm:text-right space-y-2.5 border-t sm:border-t-0 sm:border-l border-[#e5dac1] pt-4 sm:pt-0 sm:pl-6">
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7426]">Tanggal Terbit</p>
+                                    <p id="prev-inv-date" class="text-sm font-semibold text-[#141414]">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7426]">Jatuh Tempo</p>
+                                    <p id="prev-inv-due" class="text-sm font-semibold text-[#141414]">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Line Items Table -->
+                        <div class="rounded-xl border border-[#c9a84c]/45 overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr id="prev-table-head" class="text-[11px] uppercase tracking-[0.14em]" style="background-color: #141414; color: #e4ca82;">
+                                        <th class="py-3.5 px-4 font-semibold">Deskripsi Layanan</th>
+                                        <th class="py-3.5 px-3 font-semibold text-center w-14">Qty</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right w-32">Harga</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right w-32">Jumlah</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="prev-items-tbody" class="divide-y divide-[#eee5d0] text-sm"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Totals Summary -->
+                        <div class="flex justify-end">
+                            <div class="w-full sm:w-80 space-y-2 text-sm">
+                                <div class="flex justify-between text-slate-600 px-1">
+                                    <span>Subtotal</span>
+                                    <span id="prev-subtotal" class="font-medium text-slate-800">Rp 0</span>
+                                </div>
+                                <div id="prev-discount-row" class="flex justify-between text-[#8f6b20] px-1">
+                                    <span id="prev-discount-label">Diskon / Harga Teman</span>
+                                    <span id="prev-discount-amount" class="font-medium">- Rp 0</span>
+                                </div>
+                                <div id="prev-dp-row" class="hidden flex justify-between text-slate-600 px-1">
+                                    <span>Telah Dibayar (DP)</span>
+                                    <span id="prev-dp-amount" class="font-medium text-slate-800">- Rp 0</span>
+                                </div>
+                                <div id="prev-total-box" class="flex justify-between items-center pt-3 mt-2 border border-[#c9a84c]/65 px-4 py-3 rounded-xl shadow-sm" style="background-color: #faf8f4;">
+                                    <span id="prev-total-label" class="font-serif-display font-bold text-base text-[#141414]">Total Tagihan</span>
+                                    <span id="prev-grand-total" class="text-lg font-extrabold tracking-tight" style="color: #8f6b20;">Rp 0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment & Notes -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                            <div class="bg-[#faf8f4] rounded-xl p-4 border border-[#e5dac1]">
+                                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7426] mb-2">Informasi Pembayaran</p>
+                                <p id="prev-payment-info" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed"></p>
+                            </div>
+                            <div class="bg-[#faf8f4] rounded-xl p-4 border border-[#e5dac1]">
+                                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7426] mb-2">Catatan &amp; Ketentuan</p>
+                                <p id="prev-notes" class="text-xs text-slate-600 whitespace-pre-line leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer -->
+                <div>
+                    <div class="h-[1px] w-full bg-[#e5dac1]"></div>
+                    <div class="px-8 sm:px-10 py-4 bg-[#faf8f4] flex flex-col sm:flex-row justify-between items-center gap-2 text-[11px] text-[#7a6b48]">
+                        <span class="italic font-serif-display text-xs text-[#6e5a2f]">Dokumen resmi diterbitkan secara elektronik tanpa memerlukan tanda tangan basah.</span>
+                        <span id="prev-footer-brand" class="font-bold uppercase tracking-widest text-[10px] text-[#9a7426]">CareerCraft Studio</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: REKAP INVOICE (SHEETS / LOCALSTORAGE)             -->
+    <!-- ========================================================= -->
+    <div id="view-recap" class="no-print hidden flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Header & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#9a7426]">Pembukuan Otomatis</p>
+                <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-[#141414] mt-1">Rekap Invoice &amp; Pendapatan</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">Semua data tersimpan aman di browser (<code class="text-[11px] bg-[#e9e1cf] px-1.5 py-0.5 rounded">localStorage</code>) dan bisa diekspor ke Google Sheets / Excel.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="exportRecapCSV()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold gold-btn shadow-sm transition active:scale-95">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Export CSV (Sheets / Excel)</span>
+                </button>
+                <button type="button" onclick="clearAllRecap()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition active:scale-95">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Kosongkan</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-[#141414] text-[#faf8f4] rounded-2xl p-5 border border-[#c9a84c]/40 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-[#e4ca82]">Total Pendapatan (Semua)</p>
+                    <i data-lucide="coins" class="w-5 h-5 text-[#c9a84c]"></i>
+                </div>
+                <p id="kpi-total-revenue" class="font-serif-display text-2xl sm:text-3xl font-bold mt-2 text-white">Rp 0</p>
+                <p class="text-[11px] text-[#d6ccb2] mt-1">Akumulasi seluruh invoice tersimpan</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-[#e5dac1] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Total Sudah Lunas</p>
+                    <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600"></i>
+                </div>
+                <p id="kpi-total-paid" class="font-serif-display text-2xl sm:text-3xl font-bold mt-2 text-[#141414]">Rp 0</p>
+                <p id="kpi-paid-count" class="text-[11px] text-slate-500 mt-1">0 invoice berstatus LUNAS</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-[#e5dac1] shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-[#9a7426]">Jumlah Invoice</p>
+                    <i data-lucide="receipt" class="w-5 h-5 text-[#b8933a]"></i>
+                </div>
+                <p id="kpi-total-count" class="font-serif-display text-2xl sm:text-3xl font-bold mt-2 text-[#141414]">0</p>
+                <p id="kpi-unpaid-count" class="text-[11px] text-slate-500 mt-1">0 invoice menunggu pembayaran</p>
+            </div>
+        </div>
+
+        <!-- Luxury Recap Table -->
+        <div class="bg-white rounded-2xl border border-[#e5dac1] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse min-w-[820px]">
+                    <thead>
+                        <tr class="bg-[#141414] text-[#e4ca82] text-[11px] uppercase tracking-[0.14em]">
+                            <th class="py-3.5 px-4 font-semibold">Tanggal</th>
+                            <th class="py-3.5 px-4 font-semibold">No. Invoice</th>
+                            <th class="py-3.5 px-4 font-semibold">Nama Klien</th>
+                            <th class="py-3.5 px-4 font-semibold">Kontak</th>
+                            <th class="py-3.5 px-4 font-semibold">Ringkasan Layanan</th>
+                            <th class="py-3.5 px-4 font-semibold text-right">Diskon</th>
+                            <th class="py-3.5 px-4 font-semibold text-right">Total</th>
+                            <th class="py-3.5 px-4 font-semibold text-center">Status</th>
+                            <th class="py-3.5 px-4 font-semibold text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recap-tbody" class="divide-y divide-[#eee5d0] text-xs sm:text-sm"></tbody>
+                </table>
+            </div>
+            <div id="recap-empty" class="hidden py-14 px-6 text-center space-y-2">
+                <i data-lucide="folder-open" class="w-10 h-10 text-[#c9a84c] mx-auto opacity-70"></i>
+                <p class="font-serif-display text-lg font-bold text-[#141414]">Belum ada invoice tersimpan</p>
+                <p class="text-xs text-slate-500">Kembali ke tab <strong>Editor Invoice</strong> lalu klik tombol <strong>Simpan ke Rekap</strong>.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-box" class="bg-[#141414] text-[#faf8f4] border border-[#c9a84c]/50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-[#e4ca82]"></i>
+            <span id="toast-text">Siap!</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION JAVASCRIPT                                    -->
+    <!-- ========================================================= -->
+    <script>
+        const STORAGE_KEY = 'careercraft_invoice_recap_v1';
+
+        const THEMES = {
+            obsidian: {
+                label: 'Obsidian & Gold',
+                headerBg: '#141414',
+                brandColor: '#faf8f4',
+                taglineColor: '#e4ca82',
+                contactColor: '#e5dec9',
+                tableHeadBg: '#141414',
+                tableHeadText: '#e4ca82',
+                totalBoxBg: '#faf8f4',
+                totalText: '#8f6b20',
+                isLight: false
+            },
+            emerald: {
+                label: 'Emerald & Gold',
+                headerBg: '#0F2D25',
+                brandColor: '#faf8f4',
+                taglineColor: '#e4ca82',
+                contactColor: '#dbece6',
+                tableHeadBg: '#0F2D25',
+                tableHeadText: '#e4ca82',
+                totalBoxBg: '#f4f9f7',
+                totalText: '#0F2D25',
+                isLight: false
+            },
+            midnight: {
+                label: 'Midnight Navy & Gold',
+                headerBg: '#101B2E',
+                brandColor: '#faf8f4',
+                taglineColor: '#e4ca82',
+                contactColor: '#dbe4f0',
+                tableHeadBg: '#101B2E',
+                tableHeadText: '#e4ca82',
+                totalBoxBg: '#f4f6fa',
+                totalText: '#101B2E',
+                isLight: false
+            },
+            ivory: {
+                label: 'Ivory & Champagne Gold',
+                headerBg: '#FAF8F4',
+                brandColor: '#141414',
+                taglineColor: '#8f6b20',
+                contactColor: '#5c4820',
+                tableHeadBg: '#efe6d1',
+                tableHeadText: '#5c4820',
+                totalBoxBg: '#FAF8F4',
+                totalText: '#B8933A',
+                isLight: true
+            }
+        };
+
+        let appState = {
+            themeKey: 'obsidian',
+            logoDataUrl: '',
+            items: [
+                {
+                    id: 1,
+                    title: 'Paket Lengkap: CV ATS (1 Hal) + Cover Letter Custom',
+                    desc: 'Optimasi kata kunci klinis (UDD, FIFO/FEFO, STRTTK) & formula 4 paragraf anti-template',
+                    qty: 1,
+                    price: 60000
+                },
+                {
+                    id: 2,
+                    title: 'Draft Body Email Lamaran',
+                    desc: 'Teks pengantar email singkat & profesional siap kirim ke HRD rumah sakit',
+                    qty: 1,
+                    price: 10000
+                },
+                {
+                    id: 3,
+                    title: 'Finishing PDF & Resize Pas Foto 4x6',
+                    desc: 'Penggabungan berkas rapi & penyesuaian ukuran pas foto 3,8x5,6 cm',
+                    qty: 1,
+                    price: 15000
+                }
+            ]
+        };
+
+        // ---------- Helpers ----------
+        function formatRupiah(num) {
+            const val = Math.round(Number(num) || 0);
+            return 'Rp ' + val.toLocaleString('id-ID');
+        }
+
+        function formatDateIndo(isoStr) {
+            if (!isoStr) return '-';
+            const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            const p = isoStr.split('-');
+            if (p.length !== 3) return isoStr;
+            return `${parseInt(p[2], 10)} ${months[parseInt(p[1], 10) - 1] || p[1]} ${p[0]}`;
+        }
+
+        function sanitizeFileName(str) {
+            return String(str || 'Invoice').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/_+/g, '_');
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        let toastTimer = null;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            const icon = document.getElementById('toast-icon');
+            const box = document.getElementById('toast-box');
+
+            text.textContent = message;
+            if (isError) {
+                box.classList.add('border-rose-500/70');
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-rose-400';
+            } else {
+                box.classList.remove('border-rose-500/70');
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.className = 'w-4 h-4 text-[#e4ca82]';
+            }
+            if (window.lucide) lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // ---------- Init Dates & Invoice No ----------
+        function initDates() {
+            const today = new Date();
+            const due = new Date();
+            due.setDate(today.getDate() + 3);
+            const toISO = (d) => d.toISOString().split('T')[0];
+            document.getElementById('inv-date').value = toISO(today);
+            document.getElementById('inv-due').value = toISO(due);
+        }
+
+        function generateInvoiceNo() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const rand = String(Math.floor(100 + Math.random() * 900));
+            const brand = document.getElementById('brand-name').value || 'CCS';
+            const initials = brand.split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 3) || 'INV';
+            document.getElementById('inv-number').value = `INV-${initials}-${yyyy}-${rand}`;
+            renderPreview();
+            showToast('Nomor invoice baru dibuat');
+        }
+
+        // ---------- Navigation & Tabs ----------
+        function switchMainView(view) {
+            const editorView = document.getElementById('view-editor');
+            const recapView = document.getElementById('view-recap');
+            const tabEditor = document.getElementById('nav-tab-editor');
+            const tabRecap = document.getElementById('nav-tab-recap');
+
+            if (view === 'editor') {
+                editorView.classList.remove('hidden');
+                recapView.classList.add('hidden');
+                tabEditor.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm';
+                tabRecap.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#dfd5bd] hover:text-white';
+            } else {
+                editorView.classList.add('hidden');
+                recapView.classList.remove('hidden');
+                tabRecap.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition gold-btn shadow-sm';
+                tabEditor.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#dfd5bd] hover:text-white';
+                renderRecapTable();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function switchMobilePane(pane) {
+            const editorPanel = document.getElementById('editor-panel');
+            const previewPanel = document.getElementById('preview-panel');
+            const btnForm = document.getElementById('mobile-btn-form');
+            const btnPrev = document.getElementById('mobile-btn-preview');
+
+            if (pane === 'form') {
+                editorPanel.classList.remove('hidden');
+                previewPanel.classList.add('hidden');
+                previewPanel.classList.remove('flex');
+                btnForm.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#141414] text-[#e4ca82] transition';
+                btnPrev.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition';
+            } else {
+                editorPanel.classList.add('hidden');
+                previewPanel.classList.remove('hidden');
+                previewPanel.classList.add('flex');
+                btnPrev.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-[#141414] text-[#e4ca82] transition';
+                btnForm.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-[#e5dac1] transition';
+            }
+        }
+
+        // ---------- Themes ----------
+        function applyTheme(themeKey) {
+            if (!THEMES[themeKey]) return;
+            appState.themeKey = themeKey;
+            const t = THEMES[themeKey];
+            document.getElementById('active-theme-label').textContent = t.label;
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                if (btn.dataset.theme === themeKey) {
+                    btn.classList.remove('border', 'border-[#e5dac1]');
+                    btn.classList.add('border-2', 'border-[#c9a84c]');
+                } else {
+                    btn.classList.remove('border-2', 'border-[#c9a84c]');
+                    btn.classList.add('border', 'border-[#e5dac1]');
+                }
+            });
+
+            document.getElementById('prev-header-bg').style.backgroundColor = t.headerBg;
+            document.getElementById('prev-brand-name').style.color = t.brandColor;
+            document.getElementById('prev-brand-tagline').style.color = t.taglineColor;
+            document.getElementById('prev-brand-contacts').style.color = t.contactColor;
+            document.getElementById('prev-inv-number').style.color = t.contactColor;
+
+            const thead = document.getElementById('prev-table-head');
+            thead.style.backgroundColor = t.tableHeadBg;
+            thead.style.color = t.tableHeadText;
+
+            document.getElementById('prev-total-box').style.backgroundColor = t.totalBoxBg;
+            document.getElementById('prev-grand-total').style.color = t.totalText;
+
+            renderStatusBadge();
+        }
+
+        // ---------- Logo Upload ----------
+        function handleLogoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.logoDataUrl = e.target.result;
+                const img = document.getElementById('prev-logo');
+                img.src = appState.logoDataUrl;
+                img.classList.remove('hidden');
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+                showToast('Logo brand berhasil dimuat');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogo() {
+            appState.logoDataUrl = '';
+            const img = document.getElementById('prev-logo');
+            img.src = '';
+            img.classList.add('hidden');
+            document.getElementById('input-logo').value = '';
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+            showToast('Logo dihapus');
+        }
+
+        // ---------- Line Items CRUD ----------
+        function renderItemsEditor() {
+            const container = document.getElementById('items-editor-container');
+            container.innerHTML = '';
+
+            appState.items.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-xl border border-[#e5dac1] bg-[#faf8f4] space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <input type="text" value="${escapeHTML(item.title)}" oninput="updateItem(${idx}, 'title', this.value)"
+                            placeholder="Nama Layanan"
+                            class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40">
+                        <button type="button" onclick="removeItem(${idx})" title="Hapus Baris"
+                            class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition shrink-0">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <input type="text" value="${escapeHTML(item.desc)}" oninput="updateItem(${idx}, 'desc', this.value)"
+                        placeholder="Deskripsi singkat (opsional)"
+                        class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Qty</label>
+                            <input type="number" min="1" value="${item.qty}" oninput="updateItem(${idx}, 'qty', this.value)"
+                                class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Harga (Rp)</label>
+                            <input type="number" min="0" value="${item.price}" oninput="updateItem(${idx}, 'price', this.value)"
+                                class="w-full rounded-lg border border-[#e0d6be] bg-white px-2.5 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#c9a84c]/40">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateItem(index, field, value) {
+            if (!appState.items[index]) return;
+            if (field === 'qty' || field === 'price') {
+                appState.items[index][field] = Number(value) || 0;
+            } else {
+                appState.items[index][field] = value;
+            }
+            renderPreview();
+        }
+
+        function addLineItem() {
+            appState.items.push({ id: Date.now(), title: 'Layanan Baru', desc: '', qty: 1, price: 25000 });
+            renderItemsEditor();
+            renderPreview();
+        }
+
+        function addPreset(title, desc, price) {
+            appState.items.push({ id: Date.now(), title, desc, qty: 1, price });
+            renderItemsEditor();
+            renderPreview();
+            showToast(`Ditambahkan: ${title}`);
+        }
+
+        function removeItem(index) {
+            if (appState.items.length <= 1) {
+                showToast('Minimal harus ada 1 baris layanan', true);
+                return;
+            }
+            appState.items.splice(index, 1);
+            renderItemsEditor();
+            renderPreview();
+        }
+
+        // ---------- Calculations ----------
+        function getTotals() {
+            const subtotal = appState.items.reduce((sum, it) => sum + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+            const discType = document.getElementById('discount-type').value;
+            const discVal = Number(document.getElementById('discount-value').value) || 0;
+            const discountAmount = discType === 'pct'
+                ? Math.round(subtotal * (Math.min(discVal, 100) / 100))
+                : Math.min(discVal, subtotal);
+            const dpAmount = Number(document.getElementById('dp-value').value) || 0;
+            const afterDiscount = Math.max(0, subtotal - discountAmount);
+            const grandTotal = Math.max(0, afterDiscount - dpAmount);
+            return { subtotal, discType, discVal, discountAmount, afterDiscount, dpAmount, grandTotal };
+        }
+
+        // ---------- Render Preview ----------
+        function renderStatusBadge() {
+            const status = document.getElementById('inv-status').value;
+            const badge = document.getElementById('prev-status-badge');
+            const isLight = THEMES[appState.themeKey].isLight;
+            badge.textContent = status;
+
+            badge.className = 'inline-flex items-center px-3.5 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase border ';
+            if (status === 'LUNAS') {
+                badge.className += isLight
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+            } else if (status === 'DP') {
+                badge.className += isLight
+                    ? 'bg-blue-50 text-blue-800 border-blue-300'
+                    : 'bg-blue-500/20 text-blue-200 border-blue-400/50';
+            } else {
+                badge.className += isLight
+                    ? 'bg-[#f4ebd4] text-[#7a5c1e] border-[#c9a84c]'
+                    : 'bg-[#c9a84c]/15 text-[#e4ca82] border-[#c9a84c]/65';
+            }
+        }
+
+        function renderPreview() {
+            const brandName = document.getElementById('brand-name').value || 'Nama Brand';
+            document.getElementById('prev-brand-name').textContent = brandName;
+            document.getElementById('prev-footer-brand').textContent = brandName;
+            document.getElementById('prev-brand-tagline').textContent = document.getElementById('brand-tagline').value;
+
+            const wa = document.getElementById('brand-wa').value.trim();
+            document.getElementById('prev-brand-wa').textContent = wa;
+            document.getElementById('prev-wa-wrap').classList.toggle('hidden', !wa);
+
+            const ig = document.getElementById('brand-ig').value.trim();
+            document.getElementById('prev-brand-ig').textContent = ig;
+            document.getElementById('prev-ig-wrap').classList.toggle('hidden', !ig);
+
+            const em = document.getElementById('brand-email').value.trim();
+            document.getElementById('prev-brand-email').textContent = em;
+            document.getElementById('prev-email-wrap').classList.toggle('hidden', !em);
+
+            document.getElementById('prev-inv-number').textContent = document.getElementById('inv-number').value || '-';
+            document.getElementById('prev-inv-date').textContent = formatDateIndo(document.getElementById('inv-date').value);
+            document.getElementById('prev-inv-due').textContent = formatDateIndo(document.getElementById('inv-due').value);
+
+            document.getElementById('prev-client-name').textContent = document.getElementById('client-name').value || 'Nama Klien';
+            document.getElementById('prev-client-contact').textContent = document.getElementById('client-contact').value;
+
+            const target = document.getElementById('client-target').value.trim();
+            const targetEl = document.getElementById('prev-client-target');
+            targetEl.textContent = target ? `Target: ${target}` : '';
+            targetEl.classList.toggle('hidden', !target);
+
+            document.getElementById('prev-payment-info').textContent = document.getElementById('payment-info').value;
+            document.getElementById('prev-notes').textContent = document.getElementById('inv-notes').value;
+
+            renderStatusBadge();
+
+            // Render table rows
+            const tbody = document.getElementById('prev-items-tbody');
+            tbody.innerHTML = '';
+            appState.items.forEach(item => {
+                const qty = Number(item.qty) || 0;
+                const price = Number(item.price) || 0;
+                const lineTotal = qty * price;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 align-top">
+                        <p class="font-semibold text-[#141414]">${escapeHTML(item.title || '-')}</p>
+                        ${item.desc ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHTML(item.desc)}</p>` : ''}
+                    </td>
+                    <td class="py-3.5 px-3 text-center align-top text-slate-700 font-medium">${qty}</td>
+                    <td class="py-3.5 px-4 text-right align-top text-slate-700 whitespace-nowrap">${formatRupiah(price)}</td>
+                    <td class="py-3.5 px-4 text-right align-top font-semibold text-[#141414] whitespace-nowrap">${formatRupiah(lineTotal)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Totals
+            const totals = getTotals();
+            document.getElementById('prev-subtotal').textContent = formatRupiah(totals.subtotal);
+
+            const discRow = document.getElementById('prev-discount-row');
+            if (totals.discountAmount > 0) {
+                discRow.classList.remove('hidden');
+                document.getElementById('prev-discount-label').textContent = totals.discType === 'pct'
+                    ? `Diskon (${totals.discVal}%)`
+                    : 'Diskon / Harga Teman';
+                document.getElementById('prev-discount-amount').textContent = `- ${formatRupiah(totals.discountAmount)}`;
+            } else {
+                discRow.classList.add('hidden');
+            }
+
+            const dpRow = document.getElementById('prev-dp-row');
+            if (totals.dpAmount > 0) {
+                dpRow.classList.remove('hidden');
+                document.getElementById('prev-dp-amount').textContent = `- ${formatRupiah(totals.dpAmount)}`;
+                document.getElementById('prev-total-label').textContent = 'Sisa Tagihan';
+            } else {
+                dpRow.classList.add('hidden');
+                document.getElementById('prev-total-label').textContent = 'Total Tagihan';
+            }
+            document.getElementById('prev-grand-total').textContent = formatRupiah(totals.grandTotal);
+        }
+
+        // ---------- Capture Helper (Ensures preview is rendered even on mobile) ----------
+        async function captureInvoiceCanvas() {
+            const card = document.getElementById('invoice-capture-card');
+            const previewPanel = document.getElementById('preview-panel');
+            const wasHidden = previewPanel.classList.contains('hidden');
+
+            if (wasHidden) {
+                previewPanel.classList.remove('hidden');
+                previewPanel.classList.add('flex');
+            }
+
+            // Wait a frame so fonts/layout settle
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+            try {
+                const canvas = await html2canvas(card, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+                return canvas;
+            } finally {
+                if (wasHidden) {
+                    previewPanel.classList.add('hidden');
+                    previewPanel.classList.remove('flex');
+                }
+            }
+        }
+
+        // ---------- Export PDF (jsPDF + html2canvas) ----------
+        async function exportInvoicePDF() {
+            if (!window.html2canvas || !window.jspdf) {
+                showToast('Library PDF belum termuat, coba gunakan tombol Print', true);
+                return;
+            }
+            const btn = document.getElementById('btn-export-pdf');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-[#141414] border-t-transparent rounded-full animate-spin"></span><span>Memproses...</span>`;
+
+            try {
+                showToast('Sedang membuat PDF kualitas tinggi...');
+                const canvas = await captureInvoiceCanvas();
+                const imgData = canvas.toDataURL('image/png');
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const imgH = (canvas.height * pageW) / canvas.width;
+
+                if (imgH <= pageH) {
+                    pdf.addImage(imgData, 'PNG', 0, 0, pageW, imgH);
+                } else {
+                    const scaledW = (canvas.width * pageH) / canvas.height;
+                    const offsetX = (pageW - scaledW) / 2;
+                    pdf.addImage(imgData, 'PNG', offsetX, 0, scaledW, pageH);
+                }
+
+                const invNo = sanitizeFileName(document.getElementById('inv-number').value);
+                const client = sanitizeFileName(document.getElementById('client-name').value);
+                pdf.save(`Invoice_${invNo}_${client}.pdf`);
+                showToast('PDF berhasil diunduh!');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membuat PDF. Coba lagi atau gunakan Print.', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        // ---------- Export PNG / JPG ----------
+        async function exportInvoiceImage(format) {
+            if (!window.html2canvas) {
+                showToast('Library gambar belum termuat', true);
+                return;
+            }
+            const btnId = format === 'png' ? 'btn-export-png' : 'btn-export-jpg';
+            const btn = document.getElementById(btnId);
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+
+            try {
+                showToast(`Sedang menyimpan ${format.toUpperCase()}...`);
+                const canvas = await captureInvoiceCanvas();
+                const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+                const dataUrl = canvas.toDataURL(mime, format === 'jpg' ? 0.95 : 1.0);
+
+                const invNo = sanitizeFileName(document.getElementById('inv-number').value);
+                const client = sanitizeFileName(document.getElementById('client-name').value);
+                const link = document.createElement('a');
+                link.download = `Invoice_${invNo}_${client}.${format}`;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast(`File ${format.toUpperCase()} berhasil diunduh!`);
+            } catch (err) {
+                console.error(err);
+                showToast(`Gagal mengunduh ${format.toUpperCase()}`, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        // ---------- Print Fallback ----------
+        function printInvoice() {
+            window.print();
+        }
+
+        // ---------- Copy WhatsApp Message ----------
+        function copyWhatsAppMessage() {
+            const brand = document.getElementById('brand-name').value;
+            const invNo = document.getElementById('inv-number').value;
+            const client = document.getElementById('client-name').value;
+            const status = document.getElementById('inv-status').value;
+            const payment = document.getElementById('payment-info').value;
+            const totals = getTotals();
+
+            const itemLines = appState.items
+                .map((it, i) => `${i + 1}. ${it.title} (${it.qty}x) — ${formatRupiah((Number(it.qty)||0)*(Number(it.price)||0))}`)
+                .join('\n');
+
+            const discLine = totals.discountAmount > 0 ? `\nDiskon: -${formatRupiah(totals.discountAmount)}` : '';
+            const dpLine = totals.dpAmount > 0 ? `\nDP Dibayar: -${formatRupiah(totals.dpAmount)}` : '';
+
+            const text = `*INVOICE — ${brand}*\n`
+                + `No. Invoice: ${invNo}\n`
+                + `Status: *${status}*\n\n`
+                + `Halo Kak *${client}*,\n`
+                + `Berikut rincian tagihan untuk layanan pembuatan dokumen karier:\n\n`
+                + `${itemLines}\n`
+                + `---------------------\n`
+                + `Subtotal: ${formatRupiah(totals.subtotal)}`
+                + `${discLine}${dpLine}\n`
+                + `*Total Tagihan: ${formatRupiah(totals.grandTotal)}*\n\n`
+                + `*Metode Pembayaran:*\n${payment}\n\n`
+                + `Mohon kirimkan bukti transfer setelah melakukan pembayaran ya Kak. Terima kasih!`;
+
+            const copyFallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    markCopied();
+                } catch (e) {
+                    showToast('Gagal menyalin teks WA', true);
+                }
+                document.body.removeChild(ta);
+            };
+
+            const markCopied = () => {
+                const btn = document.getElementById('btn-copy-wa');
+                const old = btn.innerHTML;
+                btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Tersalin!</span>`;
+                if (window.lucide) lucide.createIcons();
+                showToast('Teks tagihan WhatsApp berhasil disalin!');
+                setTimeout(() => {
+                    btn.innerHTML = old;
+                    if (window.lucide) lucide.createIcons();
+                }, 1800);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(markCopied).catch(copyFallback);
+            } else {
+                copyFallback();
+            }
+        }
+
+        // ---------- Rekap Invoice (localStorage + CSV) ----------
+        function loadRecapData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRecapData(list) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateRecapBadge(list.length);
+        }
+
+        function updateRecapBadge(count) {
+            document.getElementById('recap-count-badge').textContent = count;
+        }
+
+        function saveCurrentToRecap() {
+            const totals = getTotals();
+            const record = {
+                id: Date.now(),
+                date: document.getElementById('inv-date').value,
+                due: document.getElementById('inv-due').value,
+                invNo: document.getElementById('inv-number').value.trim() || 'INV',
+                clientName: document.getElementById('client-name').value.trim() || 'Klien',
+                clientContact: document.getElementById('client-contact').value.trim(),
+                clientTarget: document.getElementById('client-target').value.trim(),
+                servicesSummary: appState.items.map(it => `${it.title} (${it.qty}x)`).join('; '),
+                discountAmount: totals.discountAmount,
+                discountType: document.getElementById('discount-type').value,
+                discountValue: Number(document.getElementById('discount-value').value) || 0,
+                dpValue: Number(document.getElementById('dp-value').value) || 0,
+                total: totals.afterDiscount,
+                status: document.getElementById('inv-status').value,
+                items: JSON.parse(JSON.stringify(appState.items)),
+                themeKey: appState.themeKey
+            };
+
+            const list = loadRecapData();
+            const existingIdx = list.findIndex(r => r.invNo === record.invNo);
+            if (existingIdx >= 0) {
+                list[existingIdx] = record;
+                showToast(`Invoice ${record.invNo} diperbarui di Rekap!`);
+            } else {
+                list.unshift(record);
+                showToast(`Invoice ${record.invNo} disimpan ke Rekap!`);
+            }
+            saveRecapData(list);
+            renderRecapTable();
+        }
+
+        function renderRecapTable() {
+            const list = loadRecapData();
+            updateRecapBadge(list.length);
+
+            const tbody = document.getElementById('recap-tbody');
+            const emptyState = document.getElementById('recap-empty');
+            tbody.innerHTML = '';
+
+            let totalRev = 0;
+            let totalPaid = 0;
+            let paidCount = 0;
+            let unpaidCount = 0;
+
+            if (list.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            list.forEach((rec, idx) => {
+                totalRev += Number(rec.total) || 0;
+                if (rec.status === 'LUNAS') {
+                    totalPaid += Number(rec.total) || 0;
+                    paidCount++;
+                } else {
+                    unpaidCount++;
+                }
+
+                const statusClass = rec.status === 'LUNAS'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                    : rec.status === 'DP'
+                        ? 'bg-blue-50 text-blue-700 border-blue-300'
+                        : 'bg-[#faf6eb] text-[#8f6b20] border-[#dfc276]';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#faf8f4] transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-600">${formatDateIndo(rec.date)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-[#141414]">${escapeHTML(rec.invNo)}</td>
+                    <td class="py-3 px-4 font-semibold text-[#141414]">${escapeHTML(rec.clientName)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHTML(rec.clientContact || '-')}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${escapeHTML(rec.servicesSummary)}">${escapeHTML(rec.servicesSummary)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap text-[#8f6b20]">${formatRupiah(rec.discountAmount)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-[#141414]">${formatRupiah(rec.total)}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <button type="button" onclick="cycleRecapStatus(${idx})" title="Klik untuk ganti status"
+                            class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusClass} hover:opacity-80 transition">
+                            ${escapeHTML(rec.status)}
+                        </button>
+                    </td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="loadRecapToEditor(${idx})" title="Muat ke Editor"
+                                class="p-1.5 rounded-lg text-[#9a7426] hover:bg-[#faf6eb] transition">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="deleteRecapRow(${idx})" title="Hapus"
+                                class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('kpi-total-revenue').textContent = formatRupiah(totalRev);
+            document.getElementById('kpi-total-paid').textContent = formatRupiah(totalPaid);
+            document.getElementById('kpi-paid-count').textContent = `${paidCount} invoice berstatus LUNAS`;
+            document.getElementById('kpi-total-count').textContent = list.length;
+            document.getElementById('kpi-unpaid-count').textContent = `${unpaidCount} invoice menunggu pelunasan`;
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function cycleRecapStatus(idx) {
+            const list = loadRecapData();
+            if (!list[idx]) return;
+            const order = ['BELUM LUNAS', 'DP', 'LUNAS'];
+            const next = order[(order.indexOf(list[idx].status) + 1) % order.length];
+            list[idx].status = next;
+            saveRecapData(list);
+            renderRecapTable();
+            showToast(`Status diubah menjadi ${next}`);
+        }
+
+        function loadRecapToEditor(idx) {
+            const list = loadRecapData();
+            const rec = list[idx];
+            if (!rec) return;
+
+            document.getElementById('inv-date').value = rec.date || '';
+            document.getElementById('inv-due').value = rec.due || '';
+            document.getElementById('inv-number').value = rec.invNo || '';
+            document.getElementById('client-name').value = rec.clientName || '';
+            document.getElementById('client-contact').value = rec.clientContact || '';
+            document.getElementById('client-target').value = rec.clientTarget || '';
+            document.getElementById('inv-status').value = rec.status || 'BELUM LUNAS';
+            document.getElementById('discount-type').value = rec.discountType || 'rp';
+            document.getElementById('discount-value').value = rec.discountValue || 0;
+            document.getElementById('dp-value').value = rec.dpValue || 0;
+
+            if (Array.isArray(rec.items) && rec.items.length > 0) {
+                appState.items = JSON.parse(JSON.stringify(rec.items));
+            }
+            if (rec.themeKey) applyTheme(rec.themeKey);
+
+            renderItemsEditor();
+            renderPreview();
+            switchMainView('editor');
+            showToast(`Invoice ${rec.invNo} dimuat ke Editor`);
+        }
+
+        function deleteRecapRow(idx) {
+            const list = loadRecapData();
+            if (!list[idx]) return;
+            const invNo = list[idx].invNo;
+            list.splice(idx, 1);
+            saveRecapData(list);
+            renderRecapTable();
+            showToast(`Invoice ${invNo} dihapus dari Rekap`);
+        }
+
+        function clearAllRecap() {
+            const list = loadRecapData();
+            if (list.length === 0) {
+                showToast('Rekap sudah kosong', true);
+                return;
+            }
+            saveRecapData([]);
+            renderRecapTable();
+            showToast('Seluruh rekap berhasil dikosongkan');
+        }
+
+        function exportRecapCSV() {
+            const list = loadRecapData();
+            if (list.length === 0) {
+                showToast('Belum ada data untuk diekspor', true);
+                return;
+            }
+
+            const headers = ['Tanggal','No Invoice','Nama Klien','Kontak','Target Posisi','Ringkasan Layanan','Diskon (Rp)','Total (Rp)','Status'];
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+            const rows = list.map(r => [
+                r.date,
+                r.invNo,
+                r.clientName,
+                r.clientContact,
+                r.clientTarget,
+                r.servicesSummary,
+                r.discountAmount,
+                r.total,
+                r.status
+            ].map(esc).join(','));
+
+            // UTF-8 BOM so Excel & Google Sheets display columns and Indonesian characters neatly
+            const csvContent = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Rekap_Invoice_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File CSV siap dibuka di Google Sheets / Excel!');
+        }
+
+        // ---------- Bootstrap ----------
+        window.onload = function() {
+            initDates();
+            renderItemsEditor();
+            applyTheme('obsidian');
+            renderPreview();
+            updateRecapBadge(loadRecapData().length);
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
+```
